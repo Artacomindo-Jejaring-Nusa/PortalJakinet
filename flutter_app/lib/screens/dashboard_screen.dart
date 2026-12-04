@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/customer_provider.dart';
 import '../providers/chat_provider.dart';
+import '../services/app_update_service.dart';
 import 'home_tab.dart';
 import 'history_tab.dart';
 import 'pesan_tab.dart';
@@ -33,6 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initChatIfPossible();
+      AppUpdateService.checkForUpdate(context);
     });
   }
 
