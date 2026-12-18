@@ -5,6 +5,7 @@ import '../providers/chat_provider.dart';
 import '../services/app_update_service.dart';
 import 'home_tab.dart';
 import 'history_tab.dart';
+import 'ticket_tab.dart';
 import 'pesan_tab.dart';
 import 'settings_tab.dart';
 
@@ -28,6 +29,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     _tabs = [
       HomeTab(key: _homeKey),
       const HistoryTab(),
+      TicketTab(
+        onGoToChat: () {
+          setState(() => _currentIndex = 3);
+          context.read<ChatProvider>().setChatTabActive(true);
+        },
+      ),
       const PesanTab(),
       const SettingsTab(),
     ];
@@ -193,10 +200,14 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               onRefresh: provider.refresh,
               child: _tabs[1],
             ),
-            _tabs[2], // PesanTab: state chat, input, scroll selalu terjaga
             RefreshIndicator(
               onRefresh: provider.refresh,
-              child: _tabs[3],
+              child: _tabs[2],
+            ),
+            _tabs[3], // PesanTab: state chat, input, scroll selalu terjaga
+            RefreshIndicator(
+              onRefresh: provider.refresh,
+              child: _tabs[4],
             ),
           ],
         ),
@@ -207,32 +218,73 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           setState(() {
             _currentIndex = index;
           });
-          context.read<ChatProvider>().setChatTabActive(index == 2);
+          context.read<ChatProvider>().setChatTabActive(index == 3);
         },
         type: BottomNavigationBarType.fixed,
         selectedItemColor: themeColor,
         unselectedItemColor: const Color(0xFF94A3B8),
         backgroundColor: Colors.white,
         elevation: 8,
-        selectedFontSize: 12,
-        unselectedFontSize: 12,
-        items: const [
-          BottomNavigationBarItem(
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
+        items: [
+          const BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             activeIcon: Icon(Icons.home_rounded),
             label: 'Home',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.history_outlined),
             activeIcon: Icon(Icons.history_rounded),
             label: 'History',
           ),
           BottomNavigationBarItem(
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.confirmation_number_outlined),
+                if (provider.activeTickets.isNotEmpty)
+                  Positioned(
+                    top: -2,
+                    right: -4,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF59E0B),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            activeIcon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.confirmation_number_rounded),
+                if (provider.activeTickets.isNotEmpty)
+                  Positioned(
+                    top: -2,
+                    right: -4,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF59E0B),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            label: 'Tiket',
+          ),
+          const BottomNavigationBarItem(
             icon: Icon(Icons.message_outlined),
             activeIcon: Icon(Icons.message_rounded),
             label: 'Pesan',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.settings_outlined),
             activeIcon: Icon(Icons.settings_rounded),
             label: 'Settings',

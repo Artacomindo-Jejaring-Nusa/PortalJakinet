@@ -132,18 +132,32 @@ class ApiService {
               .toList();
         }
 
+        List<TechnicianTicket> tickets = [];
+        if (result['data']['tickets'] != null && result['data']['tickets'] is List) {
+          tickets = (result['data']['tickets'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map((t) => TechnicianTicket.fromJson(t))
+              .toList();
+        }
+
         if (langganan == null || invoices.isEmpty) {
           final related = await _fetchRelatedData(pelanggan);
           langganan ??= related.langganan;
           if (invoices.isEmpty) {
             invoices = related.invoices;
           }
+          if (tickets.isEmpty) {
+            tickets = related.tickets;
+          }
+        } else if (tickets.isEmpty) {
+          tickets = await getTicketsByPelangganId(pelanggan.id);
         }
 
         return CustomerData(
           pelanggan: pelanggan,
           langganan: langganan,
           invoices: invoices,
+          tickets: tickets,
         );
       }
       return null;
@@ -326,17 +340,51 @@ class ApiService {
     return [];
   }
 
+  // Fetch trouble tickets for a specific customer
+  Future<List<TechnicianTicket>> getTicketsByPelangganId(int pelangganId) async {
+    try {
+      final token = await _getAdminToken();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final response = await http.get(
+        Uri.parse('${AppConstants.apiBaseUrl}/trouble-tickets?pelanggan_id=$pelangganId&limit=100&_t=$timestamp'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'X-API-Key': token,
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final list = _extractArray(data);
+        final parsed = list
+            .whereType<Map<String, dynamic>>()
+            .map((item) => TechnicianTicket.fromJson(item))
+            .where((t) => t.pelangganId == 0 || t.pelangganId == pelangganId)
+            .toList();
+        parsed.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        return parsed;
+      }
+      return [];
+    } catch (e) {
+      print('Error fetching customer tickets: $e');
+      return [];
+    }
+  }
+
   // Load related details in parallel
   Future<CustomerData> _fetchRelatedData(Pelanggan pelanggan) async {
     final futures = await Future.wait([
       getLanggananByPelangganId(pelanggan.id),
       getInvoicesByPelangganId(pelanggan.id, pelanggan.nama),
+      getTicketsByPelangganId(pelanggan.id),
     ]);
 
     return CustomerData(
       pelanggan: pelanggan,
       langganan: futures[0] as Langganan?,
       invoices: futures[1] as List<Invoice>,
+      tickets: futures[2] as List<TechnicianTicket>,
     );
   }
 
