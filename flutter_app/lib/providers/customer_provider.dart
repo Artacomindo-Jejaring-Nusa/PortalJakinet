@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import '../models/customer_data.dart';
 import '../models/invoice.dart';
+import '../models/technician_ticket.dart';
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import '../services/fcm_service.dart';
@@ -233,5 +234,16 @@ class CustomerProvider with ChangeNotifier {
   }
 
   Invoice? get nextDueInvoice => currentActiveBill;
+
+  List<TechnicianTicket> get tickets => _customerData?.tickets ?? [];
+
+  List<TechnicianTicket> get activeTickets {
+    return tickets.where((t) {
+      final s = t.status.toLowerCase();
+      return !s.contains('closed') &&
+          !s.contains('selesai') &&
+          !s.contains('resolved');
+    }).toList();
+  }
 }
 

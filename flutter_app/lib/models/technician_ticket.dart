@@ -28,6 +28,15 @@ class TechnicianTicketAction {
       createdAt: json['created_at'] ?? json['date'] ?? json['tgl'] ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'action_type': actionType,
+      'notes': note,
+      'user_name': userName,
+      'created_at': createdAt,
+    };
+  }
 }
 
 class TechnicianTicket {
@@ -122,5 +131,24 @@ class TechnicianTicket {
       createdAt: createdAt,
       actions: actions ?? this.actions,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'ticket_number': ticketNumber,
+      'pelanggan_id': pelangganId,
+      'nama_pelanggan': customerName,
+      'no_telp': customerPhone,
+      'alamat': address,
+      'judul': title,
+      'kategori': category,
+      'deskripsi': description,
+      'prioritas': priority,
+      'status': status,
+      'solusi': solution,
+      'created_at': createdAt,
+      'actions': actions.map((a) => a.toJson()).toList(),
+    };
   }
 }
