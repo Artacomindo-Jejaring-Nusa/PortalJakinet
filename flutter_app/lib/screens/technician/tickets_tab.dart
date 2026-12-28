@@ -41,6 +41,27 @@ class TicketsTab extends StatefulWidget {
 
 class _TicketsState extends State<TicketsTab> {
   String query = '';
+  final scrollController = ScrollController();
+  @override
+  void initState() {
+    super.initState();
+    scrollController.addListener(loadNextPage);
+  }
+
+  void loadNextPage() {
+    if (scrollController.hasClients &&
+        scrollController.position.extentAfter < 500) {
+      context.read<TechnicianProvider>().loadMoreTickets();
+    }
+  }
+
+  @override
+  void dispose() {
+    scrollController.removeListener(loadNextPage);
+    scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(TicketsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -75,6 +96,7 @@ class _TicketsState extends State<TicketsTab> {
     return RefreshIndicator(
       onRefresh: () => provider.refreshData(),
       child: ListView(
+        controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
         children: [
@@ -83,7 +105,6 @@ class _TicketsState extends State<TicketsTab> {
               'Semua': 'Semua',
               'Aktif': 'Aktif',
               'Tertunda': 'Tertunda',
-              'Selesai': 'Selesai',
             },
             value: provider.statusFilter,
             onChanged: provider.setStatusFilter,
@@ -113,6 +134,18 @@ class _TicketsState extends State<TicketsTab> {
             for (final ticket in group.value)
               TechTicketCard(ticket: ticket, onSelect: widget.onSelect),
           ],
+          if (provider.isLoadingMore)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          if (provider.error != null && provider.tickets.isNotEmpty)
+            Center(
+              child: TextButton(
+                onPressed: provider.loadMoreTickets,
+                child: const Text('Muat tiket berikutnya'),
+              ),
+            ),
         ],
       ),
     );

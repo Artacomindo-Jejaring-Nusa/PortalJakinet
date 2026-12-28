@@ -13,6 +13,9 @@ class TechnicianProvider with ChangeNotifier {
 
   List<TechnicianTicket> _tickets = [];
   bool _isLoading = false;
+  bool _isLoadingMore = false;
+  bool _hasMoreTickets = true;
+  int _ticketPage = 0;
   bool _isInitialized = false;
   String _statusFilter = 'Semua';
 
@@ -20,6 +23,8 @@ class TechnicianProvider with ChangeNotifier {
 
   List<TechnicianTicket> get tickets => _tickets;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMoreTickets => _hasMoreTickets;
   bool get isInitialized => _isInitialized;
   String get statusFilter => _statusFilter;
 
@@ -56,6 +61,9 @@ class TechnicianProvider with ChangeNotifier {
   void setTechnicianUser(TechnicianUser user) {
     _request++;
     _tickets = [];
+    _ticketPage = 0;
+    _hasMoreTickets = true;
+    _isLoadingMore = false;
     error = null;
     _statusFilter = 'Semua';
     _technicianUser = user;
@@ -81,9 +89,11 @@ class TechnicianProvider with ChangeNotifier {
       notifyListeners();
     }
     try {
-      final result = await _apiService.getTechnicianTickets(user.id);
+      final result = await _apiService.getTechnicianTicketPage(user.id);
       if (request != _request) return;
-      _tickets = result;
+      _tickets = result.tickets;
+      _ticketPage = result.page;
+      _hasMoreTickets = result.hasMore;
       error = null;
     } catch (_) {
       if (request == _request) {
@@ -92,6 +102,40 @@ class TechnicianProvider with ChangeNotifier {
     } finally {
       if (request == _request) {
         _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadMoreTickets() async {
+    final user = _technicianUser;
+    if (user == null || _isLoading || _isLoadingMore || !_hasMoreTickets) {
+      return;
+    }
+    final request = _request;
+    _isLoadingMore = true;
+    notifyListeners();
+    try {
+      final result = await _apiService.getTechnicianTicketPage(
+        user.id,
+        page: _ticketPage + 1,
+      );
+      if (request != _request || user != _technicianUser) return;
+      final existing = _tickets.map((ticket) => ticket.id).toSet();
+      _tickets = [
+        ..._tickets,
+        ...result.tickets.where((ticket) => existing.add(ticket.id)),
+      ];
+      _ticketPage = result.page;
+      _hasMoreTickets = result.hasMore;
+      error = null;
+    } catch (_) {
+      if (request == _request) {
+        error = 'Tiket berikutnya gagal dimuat. Gulir lagi untuk mencoba.';
+      }
+    } finally {
+      if (request == _request) {
+        _isLoadingMore = false;
         notifyListeners();
       }
     }
@@ -142,6 +186,9 @@ class TechnicianProvider with ChangeNotifier {
     _request++;
     _technicianUser = null;
     _tickets = [];
+    _ticketPage = 0;
+    _hasMoreTickets = true;
+    _isLoadingMore = false;
     error = null;
     _isLoading = false;
     _statusFilter = 'Semua';

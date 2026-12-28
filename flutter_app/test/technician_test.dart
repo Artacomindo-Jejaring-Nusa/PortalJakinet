@@ -30,9 +30,20 @@ class FakeBilling extends ApiService {
       }),
   ];
   @override
-  Future<List<TechnicianTicket>> getTechnicianTickets(int technicianId) async {
+  Future<TechnicianTicketPage> getTechnicianTicketPage(
+    int technicianId, {
+    int page = 1,
+    int pageSize = 20,
+  }) async {
     requested = technicianId;
-    return [...rows];
+    final start = (page - 1) * pageSize;
+    final end = (start + pageSize).clamp(0, rows.length);
+    return TechnicianTicketPage(
+      tickets: start >= rows.length ? [] : rows.sublist(start, end),
+      total: rows.length,
+      page: page,
+      pageSize: pageSize,
+    );
   }
 
   @override
