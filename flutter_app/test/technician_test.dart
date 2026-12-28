@@ -148,6 +148,7 @@ void main() {
     expect(find.text('Jadwal tindak lanjut'), findsOneWidget);
     await tap('Simpan penundaan');
     expect(api.updates.length, 1);
+    expect(api.updates.last['status'], 'in_progress');
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap('Update progres');
