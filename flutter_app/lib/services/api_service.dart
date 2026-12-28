@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/constants.dart';
 import '../models/pelanggan.dart';
@@ -8,6 +8,20 @@ import '../models/customer_data.dart';
 import '../models/technician_user.dart';
 import '../models/installation_task.dart';
 import '../models/technician_ticket.dart';
+
+class TechnicianTicketPage {
+  final List<TechnicianTicket> tickets;
+  final int total;
+  final int page;
+  final int pageSize;
+  const TechnicianTicketPage({
+    required this.tickets,
+    required this.total,
+    required this.page,
+    required this.pageSize,
+  });
+  bool get hasMore => page * pageSize < total;
+}
 
 class ApiService {
   String? _adminToken;
@@ -516,25 +530,22 @@ class ApiService {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
-  Future<List<TechnicianTicket>> getTechnicianTickets(int technicianId) async {
+  Future<TechnicianTicketPage> getTechnicianTicketPage(
+    int technicianId, {
+    int page = 1,
+    int pageSize = 20,
+  }) async {
     if (technicianId <= 0) throw StateError('ID teknisi tidak valid');
-    final tickets = <int, TechnicianTicket>{};
-    for (int page = 1; ; page++) {
-      final data = await _ticketData(
-        '?assigned_to=$technicianId&show_closed=true&pageSize=100&page=$page',
-      );
-      final rows = data['data'] as List;
-      final before = tickets.length;
-      for (final row in rows) {
-        final ticket = TechnicianTicket.fromJson(row);
-        tickets[ticket.id] = ticket;
-      }
-      if (tickets.length >= (data['total'] as int? ?? tickets.length) ||
-          tickets.length == before) {
-        break;
-      }
-    }
-    return tickets.values.toList();
+    final data = await _ticketData(
+      '?assigned_to=$technicianId&show_closed=false&pageSize=$pageSize&page=$page',
+    );
+    final rows = data['data'] as List? ?? const [];
+    return TechnicianTicketPage(
+      tickets: rows.map((row) => TechnicianTicket.fromJson(row)).toList(),
+      total: data['total'] as int? ?? rows.length,
+      page: data['page'] as int? ?? page,
+      pageSize: pageSize,
+    );
   }
 
   Future<List<TechnicianTicketAction>> getTicketWork(int id) async {
