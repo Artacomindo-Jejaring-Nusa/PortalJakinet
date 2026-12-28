@@ -1,3 +1,4 @@
+import 'widgets/app_update_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -58,6 +59,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CustomerProvider>();
     final isJelantik = provider.isJelantik;
+    final signedIn = provider.customerData != null ||
+        context.watch<TechnicianProvider>().technicianUser != null;
     
     // Choose theme dynamically based on customer's brand
     final activeTheme = isJelantik ? AppTheme.jelantikTheme : AppTheme.jakinetTheme;
@@ -66,6 +69,11 @@ class MyApp extends StatelessWidget {
       title: 'Portal Ajnusa',
       theme: activeTheme,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => UpdateHost(
+        signedIn: signedIn,
+        announcements: FCMService().updateAnnouncements,
+        child: child!,
+      ),
       home: _getHomeScreen(context),
     );
   }

@@ -1,274 +1,385 @@
+import '../../widgets/app_update_notice.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../providers/technician_provider.dart';
+import '../../widgets/portal_panel.dart';
+import 'installation_tab.dart';
 import 'tickets_tab.dart';
 import 'technician_profile_tab.dart';
 
-const _ink = Color(0xFF0F172A);
-const _muted = Color(0xFF64748B);
-const _line = Color(0xFFE2E8F0);
-const _blue = Color(0xFF2563EB);
-const _red = Color(0xFFDC2626);
+const _red = Color(0xffce303b);
+const _navy = Color(0xff192940);
 
 class TechnicianDashboardScreen extends StatefulWidget {
   const TechnicianDashboardScreen({super.key});
-
   @override
-  State<TechnicianDashboardScreen> createState() =>
-      _TechnicianDashboardScreenState();
+  State<TechnicianDashboardScreen> createState() => _DashboardState();
 }
 
-class _TechnicianDashboardScreenState extends State<TechnicianDashboardScreen> {
-  int _currentIndex = 0;
-
-  final List<Widget> _tabs = const [
-    TicketsTab(),
-    TechnicianProfileTab(),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<TechnicianProvider>(
-        context,
-        listen: false,
-      ).refreshData(showLoading: true);
+class _DashboardState extends State<TechnicianDashboardScreen> {
+  int tab = 1;
+  bool searching = false;
+  void select(int index, [String filter = 'Semua']) {
+    if (!mounted) return;
+    if (index == 2) context.read<TechnicianProvider>().setStatusFilter(filter);
+    setState(() {
+      tab = index;
+      searching = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final techProvider = context.watch<TechnicianProvider>();
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        body: Column(
-          children: [
-            _DashboardHeader(
-              onRefresh: () => techProvider.refreshData(showLoading: true),
-            ),
-            Expanded(
-              child: IndexedStack(index: _currentIndex, children: _tabs),
-            ),
-          ],
+    final provider = context.watch<TechnicianProvider>();
+    final name = provider.technicianUser?.name.trim() ?? '';
+    final initials = name
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty)
+        .take(2)
+        .map((s) => s.characters.first)
+        .join()
+        .toUpperCase();
+    final theme = Theme.of(context);
+    const labels = ['Instalasi', 'Beranda', 'Tiket'];
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(primary: _red),
+        scaffoldBackgroundColor: portalBackground,
+        appBarTheme: AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: portalInk,
+          centerTitle: false,
+          toolbarHeight: 66,
+          scrolledUnderElevation: 0,
+          titleTextStyle: theme.textTheme.titleLarge?.copyWith(
+            color: portalInk,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        bottomNavigationBar: _BottomNav(
-          currentIndex: _currentIndex,
-          onSelected: (index) => setState(() => _currentIndex = index),
-          ticketCount: techProvider.activeTicketCount,
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _red,
+            side: const BorderSide(color: _red),
+            minimumSize: const Size(0, 50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _DashboardHeader extends StatelessWidget {
-  const _DashboardHeader({required this.onRefresh});
-
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: _line)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-          child: Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Portal Petugas Teknisi',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                        color: _ink,
+      child: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            actions: tab == 2
+                ? [
+                    IconButton(
+                      tooltip: searching ? 'Tutup pencarian' : 'Cari tiket',
+                      icon: Icon(searching ? Icons.close : Icons.search),
+                      onPressed: () => setState(() => searching = !searching),
+                    ),
+                  ]
+                : null,
+            titleSpacing: 20,
+            title: tab == 1
+                ? Row(
+                    children: [
+                      Image.asset(
+                        'assets/images/icons/artacom.png',
+                        width: 86,
+                        height: 44,
+                        fit: BoxFit.contain,
                       ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'jpo.jelantik.com Field Operations',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: _muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              TextButton(
-                onPressed: onRefresh,
-                style: TextButton.styleFrom(
-                  foregroundColor: _blue,
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: const StadiumBorder(),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: const Text('Muat ulang'),
-              ),
-            ],
+                      const Spacer(),
+                      const Flexible(
+                        flex: 4,
+                        child: Text(
+                          'Teknisi lapangan',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 2,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      IconButton(
+                        tooltip: 'Profil teknisi',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => Scaffold(
+                              appBar: AppBar(
+                                title: const Text('Profil teknisi'),
+                              ),
+                              body: const SafeArea(
+                                child: TechnicianProfileTab(),
+                              ),
+                            ),
+                          ),
+                        ),
+                        icon: CircleAvatar(
+                          radius: 23,
+                          backgroundColor: _navy,
+                          child: Text(
+                            initials.isEmpty ? 'T' : initials,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(tab == 0 ? 'Jadwal instalasi' : 'Tiket gangguan'),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BottomNav extends StatelessWidget {
-  const _BottomNav({
-    required this.currentIndex,
-    required this.onSelected,
-    required this.ticketCount,
-  });
-
-  final int currentIndex;
-  final ValueChanged<int> onSelected;
-  final int ticketCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 24),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.confirmation_number_outlined,
-                  selectedIcon: Icons.confirmation_number,
-                  label: 'Tiket Gangguan',
-                  accent: _red,
-                  selected: currentIndex == 0,
-                  badgeCount: ticketCount,
-                  onTap: () => onSelected(0),
-                ),
-              ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.person_outline,
-                  selectedIcon: Icons.person,
-                  label: 'Profil',
-                  accent: _blue,
-                  selected: currentIndex == 1,
-                  onTap: () => onSelected(1),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.selectedIcon,
-    required this.label,
-    required this.accent,
-    required this.selected,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
-  final Color accent;
-  final bool selected;
-  final int badgeCount;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+          body: SafeArea(
+            child: Column(
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: selected ? accent.withValues(alpha: 0.12) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
+                if (tab != 0 && provider.isLoading)
+                  const LinearProgressIndicator(minHeight: 2),
+                if (tab != 0 && provider.error != null)
+                  TextButton.icon(
+                    onPressed: () => provider.refreshData(),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(provider.error!),
                   ),
-                  child: Icon(
-                    selected ? selectedIcon : icon,
-                    color: selected ? accent : _muted,
-                    size: 24,
+                Expanded(
+                  child: IndexedStack(
+                    index: tab,
+                    children: [
+                      const InstallationTab(),
+                      _Home(name: name, select: select),
+                      TicketsTab(onSelect: select, searching: searching),
+                    ],
                   ),
                 ),
-                if (badgeCount > 0)
-                  Positioned(
-                    top: -2,
-                    right: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: accent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+              ],
+            ),
+          ),
+          bottomNavigationBar: Material(
+            color: Colors.white,
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  for (int i = 0; i < 3; i++)
+                    Expanded(
+                      child: Semantics(
+                        selected: tab == i,
+                        button: true,
+                        child: InkWell(
+                          onTap: () => select(i),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                height: 43,
+                                child: OverflowBox(
+                                  maxHeight: 58,
+                                  child: Transform.translate(
+                                    offset: Offset(0, i == 1 ? -8 : 0),
+                                    child: Container(
+                                      width: i == 1 ? 58 : 46,
+                                      height: i == 1 ? 58 : 32,
+                                      decoration: BoxDecoration(
+                                        color: i == 1
+                                            ? _red
+                                            : tab == i
+                                            ? const Color(0xffffeaea)
+                                            : null,
+                                        borderRadius: BorderRadius.circular(30),
+                                        border: i == 1
+                                            ? Border.all(
+                                                color: Colors.white,
+                                                width: 4,
+                                              )
+                                            : null,
+                                      ),
+                                      child: Icon(
+                                        [
+                                          Icons.wifi,
+                                          Icons.home_outlined,
+                                          Icons.confirmation_number_outlined,
+                                        ][i],
+                                        color: i == 1
+                                            ? Colors.white
+                                            : tab == i
+                                            ? _red
+                                            : portalMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                labels[i],
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: tab == i ? _red : portalMuted,
+                                  fontWeight: tab == i
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Home extends StatelessWidget {
+  final String name;
+  final void Function(int, [String]) select;
+  const _Home({required this.name, required this.select});
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<TechnicianProvider>();
+    final now = DateTime.now();
+    final active = provider.tickets.where((t) => !t.finished).toList();
+    final done = provider.tickets
+        .where(
+          (t) =>
+              t.completed &&
+              DateUtils.isSameDay(
+                DateTime.tryParse(t.resolvedAt ?? '')?.toLocal(),
+                now,
+              ),
+        )
+        .length;
+    final count = active.length + done;
+    Widget stat(String label, String number, VoidCallback tap) => Expanded(
+      child: InkWell(
+        onTap: tap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              number,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 25,
+                color: Colors.white,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? _ink : _muted,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
           ],
         ),
+      ),
+    );
+    return RefreshIndicator(
+      onRefresh: () {
+        UpdateHost.check(context);
+        return provider.refreshData();
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        children: [
+          Text(
+            'Halo, ${name.isEmpty ? "Teknisi" : name.split(" ").first}!',
+            style: portalHeading.copyWith(fontSize: 26),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(now),
+            style: const TextStyle(color: portalMuted),
+          ),
+          const SizedBox(height: 20),
+          const AppUpdateNotice(),
+          Material(
+            color: _navy,
+            borderRadius: BorderRadius.circular(24),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Tugas hari ini',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          '$done dari $count selesai',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  LinearProgressIndicator(
+                    value: count == 0 ? 0 : done / count,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(6),
+                    backgroundColor: const Color(0xff40516a),
+                    color: const Color(0xffff635e),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      stat('Instalasi', '-', () => select(0)),
+                      stat(
+                        'Tiket aktif',
+                        active.length.toString().padLeft(2, '0'),
+                        () => select(2),
+                      ),
+                      stat(
+                        'Selesai',
+                        done.toString().padLeft(2, '0'),
+                        () => select(2, 'Selesai'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 26),
+          const Text('Perlu ditangani', style: portalHeading),
+          const SizedBox(height: 16),
+          if (active.isEmpty && !provider.isLoading && provider.error == null)
+            const PortalPanel(
+              child: Text('Tidak ada tiket yang perlu ditangani.'),
+            ),
+          for (final ticket in active.take(4))
+            TechTicketCard(ticket: ticket, expanded: true, onSelect: select),
+          if (active.length > 4)
+            TextButton(
+              onPressed: () => select(2),
+              child: const Text('Semua tiket'),
+            ),
+        ],
       ),
     );
   }

@@ -81,8 +81,9 @@ class TechnicianProfileTab extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          content: const Text(
-                            'Data berhasil diperbarui dari portal server',
+                          content: Text(
+                            techProvider.error ??
+                                'Data berhasil diperbarui dari portal server',
                           ),
                         ),
                       );

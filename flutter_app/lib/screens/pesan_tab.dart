@@ -1,3 +1,4 @@
+import 'ticket_detail_screen.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -15,7 +16,8 @@ class PesanTab extends StatefulWidget {
   State<PesanTab> createState() => _PesanTabState();
 }
 
-class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin {
+class _PesanTabState extends State<PesanTab>
+    with AutomaticKeepAliveClientMixin {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _imagePicker = ImagePicker();
@@ -33,7 +35,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
     _scrollController.addListener(_onScroll);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initChat();
+      if (mounted) _initChat();
     });
   }
 
@@ -55,7 +57,8 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
       return path;
     }
     final uri = Uri.parse(AppConstants.apiBaseUrl);
-    final rootUrl = '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+    final rootUrl =
+        '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
     return '$rootUrl${path.startsWith('/') ? '' : '/'}$path';
   }
 
@@ -93,7 +96,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
         name: p.nama.isNotEmpty ? p.nama : 'Pelanggan',
       );
     }
-    chatProvider.setChatTabActive(true);
+    // DashboardScreen tracks visibility because IndexedStack mounts every tab.
 
     // Otomatis gulir ke pesan paling bawah saat tab pertama kali dibuka jika sudah ada pesan
     if (chatProvider.messages.isNotEmpty) {
@@ -275,7 +278,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: const Color(0xFFF5F7FB),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
@@ -316,7 +319,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final primaryColor = Theme.of(context).primaryColor;
+            final primaryColor = Theme.of(context).colorScheme.primary;
             return Padding(
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -344,8 +347,13 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
-                            onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: Color(0xFF64748B),
+                            ),
+                            onPressed: isSubmitting
+                                ? null
+                                : () => Navigator.pop(ctx),
                           ),
                         ],
                       ),
@@ -354,20 +362,18 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
                           constraints: BoxConstraints(
-                            maxHeight: MediaQuery.of(context).size.height * 0.35,
+                            maxHeight:
+                                MediaQuery.of(context).size.height * 0.35,
                           ),
                           width: double.infinity,
                           color: const Color(0xFFF1F5F9),
-                          child: Image.file(
-                            file,
-                            fit: BoxFit.contain,
-                          ),
+                          child: Image.file(file, fit: BoxFit.contain),
                         ),
                       ),
                       const SizedBox(height: 14),
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: const Color(0xFFF5F7FB),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
@@ -381,7 +387,10 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                           ),
                           decoration: const InputDecoration(
                             hintText: 'Tambahkan keterangan (opsional)...',
-                            hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                            hintStyle: TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 13,
+                            ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -399,17 +408,26 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => Navigator.pop(ctx),
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                side: const BorderSide(
+                                  color: Color(0xFFCBD5E1),
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                               child: const Text(
                                 'Batal',
-                                style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  color: Color(0xFF475569),
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -423,22 +441,30 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                                       setModalState(() {
                                         isSubmitting = true;
                                       });
-                                      final chatProvider = context.read<ChatProvider>();
-                                      final success = await chatProvider.uploadAndSendImage(
-                                        file,
-                                        caption: captionController.text.trim(),
-                                      );
+                                      final chatProvider = context
+                                          .read<ChatProvider>();
+                                      final success = await chatProvider
+                                          .uploadAndSendImage(
+                                            file,
+                                            caption: captionController.text
+                                                .trim(),
+                                          );
                                       if (ctx.mounted) {
                                         Navigator.pop(ctx);
                                       }
                                       if (success) {
-                                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                                          _scrollToBottom();
-                                        });
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback((_) {
+                                              _scrollToBottom();
+                                            });
                                       } else if (mounted) {
-                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                        ScaffoldMessenger.of(
+                                          this.context,
+                                        ).showSnackBar(
                                           const SnackBar(
-                                            content: Text('Gagal mengunggah foto. Silakan coba lagi.'),
+                                            content: Text(
+                                              'Gagal mengunggah foto. Silakan coba lagi.',
+                                            ),
                                             backgroundColor: Color(0xFFEF4444),
                                           ),
                                         );
@@ -446,7 +472,9 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                                     },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryColor,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
@@ -462,9 +490,14 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                                       ),
                                     )
                                   : const Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.send_rounded, size: 18, color: Colors.white),
+                                        Icon(
+                                          Icons.send_rounded,
+                                          size: 18,
+                                          color: Colors.white,
+                                        ),
                                         SizedBox(width: 8),
                                         Text(
                                           'Kirim',
@@ -504,16 +537,10 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
     super.build(context);
     final custProvider = context.watch<CustomerProvider>();
     final chatProvider = context.watch<ChatProvider>();
-    final primaryColor = Theme.of(context).primaryColor;
-    final isJelantik = custProvider.isJelantik;
-
-    // Warna aksen bubble chat customer (lembut dan kontras)
-    final userBubbleColor = isJelantik
-        ? const Color(0xFFEBF3FF) // Soft Blue for Jelantik
-        : const Color(0xFFFEECEB); // Soft Red for Jakinet
-
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final userBubbleColor = primaryColor;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), // Modern clean background
+      backgroundColor: const Color(0xFFF5F7FB), // Modern clean background
       body: Column(
         children: [
           // 1. TOP HEADER BAR
@@ -532,7 +559,10 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                             const SizedBox(height: 12),
                             const Text(
                               'Memuat percakapan...',
-                              style: TextStyle(color: Colors.grey, fontSize: 13),
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 13,
+                              ),
                             ),
                           ],
                         ),
@@ -544,7 +574,11 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                         color: primaryColor,
                         child: chatProvider.messages.isEmpty
                             ? _buildEmptyState(primaryColor, custProvider)
-                            : _buildMessageList(chatProvider, userBubbleColor, primaryColor),
+                            : _buildMessageList(
+                                chatProvider,
+                                userBubbleColor,
+                                primaryColor,
+                              ),
                       ),
 
                 // Tombol Mengambang (Floating Action) Langsung ke Chat Terakhir
@@ -565,7 +599,10 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                           height: 40,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+                            border: Border.all(
+                              color: const Color(0xFFE2E8F0),
+                              width: 1,
+                            ),
                           ),
                           child: const Icon(
                             Icons.keyboard_arrow_down_rounded,
@@ -584,7 +621,10 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
           if (chatProvider.isOtherTyping) _buildTypingIndicator(primaryColor),
 
           // 4. QUICK BOT & FAQ MENU BAR (Pilihan 1 & 2)
-          _buildQuickBotMenuBar(chatProvider, primaryColor),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _buildQuickBotMenuBar(chatProvider, primaryColor),
+          ),
 
           // 5. BOTTOM INPUT BAR
           _buildInputBar(primaryColor),
@@ -594,121 +634,78 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
   }
 
   Widget _buildHeaderBar(
-    CustomerProvider custProvider,
-    ChatProvider chatProvider,
-    Color primaryColor,
+    CustomerProvider customer,
+    ChatProvider chat,
+    Color primary,
   ) {
+    final agent = chat.messages.reversed
+        .where((m) => m.senderType == 'admin' && m.senderName.trim().isNotEmpty)
+        .firstOrNull
+        ?.senderName
+        .trim();
+    final status = !chat.isConnected
+        ? 'Offline'
+        : chat.isOtherTyping
+        ? 'sedang mengetik...'
+        : 'Online';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: Row(
         children: [
-          // Avatar CS dengan Indikator Online/Offline
-          Stack(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: primaryColor.withValues(alpha: 0.12),
-                child: Icon(Icons.support_agent_rounded, color: primaryColor, size: 24),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: chatProvider.isConnected ? const Color(0xFF22C55E) : const Color(0xFF94A3B8),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: _tint(customer),
+            child: Icon(Icons.headset_mic_outlined, color: primary, size: 22),
           ),
           const SizedBox(width: 12),
-
-          // Nama CS & Status Realtime
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
                   'Customer Support',
                   style: TextStyle(
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: Color(0xFF1E293B),
+                    color: Color(0xff13213d),
                   ),
                 ),
+                const SizedBox(height: 3),
                 Text(
-                  chatProvider.isOtherTyping
-                      ? 'sedang mengetik...'
-                      : chatProvider.isConnected
-                          ? 'Online  Siap membantu'
-                          : 'Menghubungkan ke server...',
+                  agent == null ? status : '$agent  \u2022  $status',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontStyle: chatProvider.isOtherTyping ? FontStyle.italic : FontStyle.normal,
-                    color: chatProvider.isOtherTyping
-                        ? primaryColor
-                        : chatProvider.isConnected
-                            ? const Color(0xFF16A34A)
-                            : const Color(0xFF94A3B8),
-                    fontWeight: chatProvider.isOtherTyping ? FontWeight.w600 : FontWeight.normal,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: chat.isConnected
+                        ? const Color(0xff087559)
+                        : const Color(0xff566782),
                   ),
                 ),
               ],
             ),
           ),
-
-          // Tombol Alternatif WhatsApp Resmi
-          InkWell(
-            onTap: () {
-              final waUrl = custProvider.isJelantik
-                  ? AppConstants.jelantikWhatsapp
-                  : AppConstants.jakinetWhatsapp;
-              _openWhatsApp(waUrl);
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF25D366).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF25D366).withValues(alpha: 0.3)),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Color(0xFF16A34A)),
-                  SizedBox(width: 4),
-                  Text(
-                    'WhatsApp',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF16A34A),
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(width: 6),
+          TextButton(
+            onPressed: () => _openWhatsApp(customer.brandWhatsapp),
+            style: TextButton.styleFrom(
+              backgroundColor: const Color(0xffd9f9eb),
+              foregroundColor: const Color(0xff087559),
+              minimumSize: const Size(100, 26),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
+            child: const Text(
+              'WhatsApp',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
           ),
         ],
       ),
     );
   }
+
+  Color _tint(CustomerProvider customer) =>
+      customer.isJelantik ? const Color(0xffeaf2ff) : const Color(0xfffff0ed);
 
   Widget _buildEmptyState(Color primaryColor, CustomerProvider custProvider) {
     return SingleChildScrollView(
@@ -724,11 +721,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
               color: primaryColor.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.chat_rounded,
-              size: 48,
-              color: primaryColor,
-            ),
+            child: Icon(Icons.chat_rounded, size: 48, color: primaryColor),
           ),
           const SizedBox(height: 16),
           const Text(
@@ -772,24 +765,30 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
           const SizedBox(height: 10),
           _buildQuickMenuCard(
             title: '1. ðŸ“‹ Bantuan Cepat / FAQ Template',
-            subtitle: 'Solusi instan kendala WiFi lambat, lampu LOS, tagihan & restart modem',
+            subtitle:
+                'Solusi instan kendala WiFi lambat, lampu LOS, tagihan & restart modem',
             color: const Color(0xFF2563EB),
             icon: Icons.help_center_outlined,
             onTap: () {
               final chatProvider = context.read<ChatProvider>();
               chatProvider.handleQuickInput('1');
-              WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _scrollToBottom(),
+              );
             },
           ),
           _buildQuickMenuCard(
             title: '2. ðŸ‘¤ Hubungkan ke Customer Support (CS)',
-            subtitle: 'Tersambung langsung dengan tim representatif agen CS kami',
+            subtitle:
+                'Tersambung langsung dengan tim representatif agen CS kami',
             color: const Color(0xFF059669),
             icon: Icons.support_agent_rounded,
             onTap: () {
               final chatProvider = context.read<ChatProvider>();
               chatProvider.requestConnectToAgent();
-              WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _scrollToBottom(),
+              );
             },
           ),
           const SizedBox(height: 8),
@@ -797,13 +796,16 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
             alignment: Alignment.centerLeft,
             child: Text(
               'Atau pilih kendala spesifik:',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
+              ),
             ),
           ),
           const SizedBox(height: 6),
-          _buildQuickAction('1.1 ðŸ“¶ Kendala WiFi Lambat / Sinyal Lemah'),
-          _buildQuickAction('1.2 ðŸ”´ Lampu Indikator LOS Menyala Merah'),
-          _buildQuickAction('1.3 ðŸ’³ Info Tagihan & Cara Pembayaran'),
+          for (final faq in ChatProvider.faqList.take(3))
+            _buildQuickAction(faq.title),
         ],
       ),
     );
@@ -826,10 +828,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
         ),
         child: Text(
           text,
-          style: const TextStyle(
-            fontSize: 13,
-            color: Color(0xFF334155),
-          ),
+          style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
         ),
       ),
     );
@@ -856,7 +855,10 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: color.withValues(alpha: 0.25), width: 1.2),
+              border: Border.all(
+                color: color.withValues(alpha: 0.25),
+                width: 1.2,
+              ),
             ),
             child: Row(
               children: [
@@ -892,7 +894,11 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_ios_rounded, size: 13, color: Colors.grey.shade400),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 13,
+                  color: Colors.grey.shade400,
+                ),
               ],
             ),
           ),
@@ -901,166 +907,89 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  Widget _buildQuickBotMenuBar(ChatProvider chatProvider, Color primaryColor) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        border: Border(
-          top: BorderSide(color: Colors.grey.shade200),
+  Widget _buildQuickBotMenuBar(ChatProvider chat, Color primary) {
+    final customer = context.read<CustomerProvider>();
+    final ticket = customer.activeTickets.firstOrNull;
+    Widget action(String title, VoidCallback tap) => TextButton(
+      style: TextButton.styleFrom(
+        backgroundColor: _tint(customer),
+        foregroundColor: primary,
+        minimumSize: const Size(0, 26),
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.sizeOf(context).width < 360 ? 8 : 18,
+          vertical: 5,
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      onPressed: tap,
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      ),
+    );
+    void connect() {
+      chat.requestConnectToAgent();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    }
+
+    final shortcuts = Row(
+      children: [
+        Flexible(
+          flex: 55,
+          child: ticket != null
+              ? action('Lihat tiket ${ticket.ticketNumber}', () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TicketDetailScreen(
+                        ticket: ticket,
+                        onGoToChat: () => _scrollToBottom(),
+                      ),
+                    ),
+                  );
+                })
+              : action(
+                  chat.isConnectedToAgent ? 'Terhubung CS' : 'Hubungkan CS',
+                  connect,
+                ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          flex: 45,
+          child: action('Bantuan umum', () {
+            setState(() => _showFaqSubmenu = true);
+            chat.handleQuickInput('1');
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _scrollToBottom(),
+            );
+          }),
+        ),
+      ],
+    );
+    if (!_showFaqSubmenu) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: shortcuts,
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
         children: [
-          // Row tombol utama 1 & 2
-          Row(
-            children: [
-              // 1. Bantuan Cepat / FAQ
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      _showFaqSubmenu = !_showFaqSubmenu;
-                    });
-                    if (_showFaqSubmenu) {
-                      chatProvider.handleQuickInput('1');
-                      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: _showFaqSubmenu ? const Color(0xFF2563EB) : Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: _showFaqSubmenu ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.help_center_outlined,
-                          size: 15,
-                          color: _showFaqSubmenu ? Colors.white : const Color(0xFF2563EB),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '1. Bantuan FAQ',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: _showFaqSubmenu ? Colors.white : const Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // 2. Hubungkan ke CS
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    chatProvider.requestConnectToAgent();
-                    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: chatProvider.isConnectedToAgent ? const Color(0xFF059669) : Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: chatProvider.isConnectedToAgent ? const Color(0xFF059669) : const Color(0xFFCBD5E1),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.support_agent_rounded,
-                          size: 15,
-                          color: chatProvider.isConnectedToAgent ? Colors.white : const Color(0xFF059669),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          chatProvider.isConnectedToAgent ? 'Terhubung CS' : '2. Hubungkan CS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: chatProvider.isConnectedToAgent ? Colors.white : const Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          IconButton(
+            tooltip: 'Tutup bantuan',
+            icon: const Icon(Icons.close),
+            onPressed: () => setState(() => _showFaqSubmenu = false),
           ),
-
-          // Submenu Horizontal Scrolling Chips jika tombol FAQ ditekan
-          if (_showFaqSubmenu) ...[
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 32,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  ...ChatProvider.faqList.map((faq) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ActionChip(
-                        padding: EdgeInsets.zero,
-                        labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                        visualDensity: VisualDensity.compact,
-                        avatar: const Icon(Icons.bolt_rounded, size: 14, color: Color(0xFF2563EB)),
-                        label: Text(
-                          faq.shortTitle,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                        ),
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        onPressed: () {
-                          chatProvider.sendFaqAnswer(faq);
-                          WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
-                        },
-                      ),
-                    );
-                  }),
-                  // Tombol Tutup Submenu
-                  InkWell(
-                    onTap: () {
-                      setState(() {
-                        _showFaqSubmenu = false;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.close_rounded, size: 14, color: Color(0xFF64748B)),
-                          SizedBox(width: 2),
-                          Text('Tutup', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          action('Hubungkan CS', connect),
+          for (final faq in ChatProvider.faqList) ...[
+            const SizedBox(width: 10),
+            action(faq.shortTitle, () {
+              chat.sendFaqAnswer(faq);
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _scrollToBottom(),
+              );
+            }),
           ],
         ],
       ),
@@ -1076,7 +1005,7 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
 
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       itemCount: messages.length,
       itemBuilder: (context, index) {
         final msg = messages[index];
@@ -1102,89 +1031,31 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
             Align(
               alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
               child: Container(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.of(context).size.width * 0.82,
-                ),
+                margin: const EdgeInsets.symmetric(vertical: 6),
+                width: MediaQuery.sizeOf(context).width * .71,
                 decoration: BoxDecoration(
-                  color: isMe
-                      ? userBubbleColor
-                      : isSystem
-                          ? const Color(0xFFF8FAFC)
-                          : Colors.white,
-                  borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(14),
-                    topRight: const Radius.circular(14),
-                    bottomLeft: Radius.circular(isMe ? 14 : 2),
-                    bottomRight: Radius.circular(isMe ? 2 : 14),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
-                  border: Border.all(
-                    color: isMe
-                        ? primaryColor.withValues(alpha: 0.18)
-                        : isSystem
-                            ? const Color(0xFF93C5FD).withValues(alpha: 0.7)
-                            : const Color(0xFFE2E8F0),
-                    width: 0.8,
-                  ),
+                  color: isMe ? userBubbleColor : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(15, 12, 15, 10),
                 child: Column(
-                  crossAxisAlignment:
-                      isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Sender label for Admin/CS or System Bot
-                    if (!isMe) ...[
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSystem ? Icons.smart_toy_rounded : Icons.verified,
-                            size: 13,
-                            color: isSystem ? const Color(0xFF2563EB) : primaryColor,
+                    if (isSystem)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'Virtual Assistant',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: primaryColor,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            isSystem
-                                ? 'Asisten Virtual'
-                                : (msg.senderName.isNotEmpty ? msg.senderName : 'Customer Support'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: isSystem ? const Color(0xFF2563EB) : primaryColor,
-                            ),
-                          ),
-                          if (isSystem) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDBEAFE),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'Auto Bot',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1D4ED8),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                    ],
-
                     // Lampiran Gambar jika ada
-                    if ((msg.attachmentUrl != null && msg.attachmentUrl!.isNotEmpty) ||
+                    if ((msg.attachmentUrl != null &&
+                            msg.attachmentUrl!.isNotEmpty) ||
                         msg.messageType == 'image') ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
@@ -1195,7 +1066,9 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                               showDialog(
                                 context: context,
                                 builder: (_) => Dialog(
-                                  backgroundColor: Colors.black.withValues(alpha: 0.85),
+                                  backgroundColor: Colors.black.withValues(
+                                    alpha: 0.85,
+                                  ),
                                   insetPadding: const EdgeInsets.all(12),
                                   child: Stack(
                                     alignment: Alignment.topRight,
@@ -1214,8 +1087,12 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                                         child: CircleAvatar(
                                           backgroundColor: Colors.black54,
                                           child: IconButton(
-                                            icon: const Icon(Icons.close, color: Colors.white),
-                                            onPressed: () => Navigator.of(context).pop(),
+                                            icon: const Icon(
+                                              Icons.close,
+                                              color: Colors.white,
+                                            ),
+                                            onPressed: () =>
+                                                Navigator.of(context).pop(),
                                           ),
                                         ),
                                       ),
@@ -1231,20 +1108,21 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                               _getFullImageUrl(msg.attachmentUrl),
                               fit: BoxFit.cover,
                               width: 240,
-                              loadingBuilder: (context, child, loadingProgress) {
-                                if (loadingProgress == null) return child;
-                                return Container(
-                                  width: 240,
-                                  height: 180,
-                                  color: const Color(0xFFF1F5F9),
-                                  child: Center(
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: primaryColor,
-                                    ),
-                                  ),
-                                );
-                              },
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
+                                    if (loadingProgress == null) return child;
+                                    return Container(
+                                      width: 240,
+                                      height: 180,
+                                      color: const Color(0xFFF1F5F9),
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: primaryColor,
+                                        ),
+                                      ),
+                                    );
+                                  },
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
                                   width: 240,
@@ -1254,11 +1132,18 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.broken_image_rounded, color: Colors.grey[400], size: 32),
+                                      Icon(
+                                        Icons.broken_image_rounded,
+                                        color: Colors.grey[400],
+                                        size: 32,
+                                      ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Gagal memuat gambar',
-                                        style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey[600],
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1275,9 +1160,9 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                     if (msg.message.isNotEmpty)
                       Text(
                         msg.message,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF1E293B),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: isMe ? Colors.white : const Color(0xFF13213D),
                           height: 1.35,
                         ),
                       ),
@@ -1285,32 +1170,46 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                     // Interactive Action Buttons jika pesan dari Virtual Assistant / System
                     if (isSystem) ...[
                       // 1. Jika pesan menawarkan opsi hubungkan ke CS
-                      if (msg.message.contains('Hubungkan ke CS') || msg.message.contains('2. Hubungkan ke CS')) ...[
+                      if (msg.message.contains('Hubungkan ke CS') ||
+                          msg.message.contains('2. Hubungkan ke CS')) ...[
                         const SizedBox(height: 10),
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () {
                               chatProvider.requestConnectToAgent();
-                              WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+                              WidgetsBinding.instance.addPostFrameCallback(
+                                (_) => _scrollToBottom(),
+                              );
                             },
-                            icon: const Icon(Icons.support_agent_rounded, size: 16, color: Colors.white),
+                            icon: const Icon(
+                              Icons.support_agent_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
                             label: const Text(
                               'Hubungkan ke Tim CS',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
+                              backgroundColor: primaryColor,
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               elevation: 0,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                           ),
                         ),
                       ],
 
                       // 2. Jika pesan adalah menu FAQ (berisi opsi topik)
-                      if (msg.message.contains('Pilih topik') || msg.message.contains('1.1')) ...[
+                      if (msg.message.contains('Pilih topik') ||
+                          msg.message.contains('1.1')) ...[
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 6,
@@ -1319,27 +1218,40 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                             return InkWell(
                               onTap: () {
                                 chatProvider.sendFaqAnswer(faq);
-                                WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+                                WidgetsBinding.instance.addPostFrameCallback(
+                                  (_) => _scrollToBottom(),
+                                );
                               },
                               borderRadius: BorderRadius.circular(8),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: const Color(0xFF93C5FD)),
+                                  border: Border.all(
+                                    color: const Color(0xFF93C5FD),
+                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.help_outline_rounded, size: 13, color: Color(0xFF2563EB)),
+                                    const Icon(
+                                      Icons.help_outline_rounded,
+                                      size: 13,
+                                      color: Color(0xFF2563EB),
+                                    ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      faq.shortTitle,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1E293B),
+                                    Flexible(
+                                      child: Text(
+                                        faq.shortTitle,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF1E293B),
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1352,15 +1264,17 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                     ],
                     const SizedBox(height: 4),
 
-                    // Timestamp & Status Ceklis (ala WhatsApp)
+                    // Timestamp and delivery status
                     Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         Text(
-                          DateFormat('HH:mm').format(msg.createdAt),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF94A3B8),
+                          DateFormat('HH.mm').format(msg.createdAt),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isMe
+                                ? Colors.white
+                                : const Color(0xFF566782),
                           ),
                         ),
                         if (isMe) ...[
@@ -1386,27 +1300,18 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
 
     String label;
     if (messageDate == today) {
-      label = 'Hari Ini';
+      label = 'Hari ini';
     } else if (messageDate == today.subtract(const Duration(days: 1))) {
       label = 'Kemarin';
     } else {
       label = DateFormat('dd MMMM yyyy', 'id_ID').format(date);
     }
 
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF475569),
-        ),
+        style: const TextStyle(fontSize: 13, color: Color(0xff566782)),
       ),
     );
   }
@@ -1417,32 +1322,24 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
         return const Icon(
           Icons.access_time_rounded,
           size: 13,
-          color: Color(0xFF94A3B8),
+          color: Colors.white70,
         );
       case 'sent':
-        return const Icon(
-          Icons.check_rounded,
-          size: 14,
-          color: Color(0xFF94A3B8),
-        );
+        return const Icon(Icons.check_rounded, size: 14, color: Colors.white70);
       case 'delivered':
         return const Icon(
           Icons.done_all_rounded,
           size: 15,
-          color: Color(0xFF94A3B8),
+          color: Colors.white70,
         );
       case 'read':
         return const Icon(
           Icons.done_all_rounded,
           size: 15,
-          color: Color(0xFF34B7F1),
+          color: Colors.white,
         );
       default:
-        return const Icon(
-          Icons.check_rounded,
-          size: 14,
-          color: Color(0xFF94A3B8),
-        );
+        return const Icon(Icons.check_rounded, size: 14, color: Colors.white70);
     }
   }
 
@@ -1463,13 +1360,15 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            'Customer Support sedang mengetik...',
-            style: TextStyle(
-              fontSize: 12,
-              fontStyle: FontStyle.italic,
-              color: primaryColor,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: Text(
+              'Customer Support sedang mengetik...',
+              style: TextStyle(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: primaryColor,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -1477,69 +1376,50 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
     );
   }
 
-  Widget _buildInputBar(Color primaryColor) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
-        ),
+  Widget _buildInputBar(Color primary) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        keyboard ? 2 : 18,
+        20,
+        keyboard ? 6 : 20,
       ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            // Unified Input Pill (Menampung Icon Lampiran Foto & TextField)
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                ),
-                padding: const EdgeInsets.only(left: 4, right: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(27),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 54),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    // Tombol Lampiran Foto / Gambar
                     IconButton(
-                      icon: const Icon(
-                        Icons.add_photo_alternate_outlined,
-                        color: Color(0xFF64748B),
-                        size: 22,
-                      ),
-                      onPressed: _showAttachmentOptions,
-                      splashRadius: 20,
-                      padding: const EdgeInsets.all(8),
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                       tooltip: 'Kirim Foto',
+                      onPressed: _showAttachmentOptions,
+                      icon: Icon(Icons.add, color: primary, size: 28),
                     ),
-
-                    // Kolom Input Teks (Dengan reset border agar tidak terjadi border bertumpuk)
                     Expanded(
                       child: TextField(
                         controller: _textController,
                         minLines: 1,
-                        maxLines: 4,
+                        maxLines: keyboard ? 2 : 4,
                         textCapitalization: TextCapitalization.sentences,
                         style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF1E293B),
+                          fontSize: 15,
+                          color: Color(0xff13213d),
                         ),
                         decoration: const InputDecoration(
-                          hintText: 'Ketik pesan Anda...',
-                          hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+                          hintText: 'Tulis pesan...',
+                          hintStyle: TextStyle(color: Color(0xff566782)),
+                          filled: false,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
-                          errorBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                          filled: false,
-                          fillColor: Colors.transparent,
                           isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                          contentPadding: EdgeInsets.fromLTRB(4, 12, 12, 12),
                         ),
                         onSubmitted: (_) => _sendMessage(),
                       ),
@@ -1548,30 +1428,21 @@ class _PesanTabState extends State<PesanTab> with AutomaticKeepAliveClientMixin 
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-
-            // Tombol Kirim Bulat
-            Material(
-              color: _hasText ? primaryColor : const Color(0xFFE2E8F0),
-              shape: const CircleBorder(),
-              elevation: _hasText ? 1.5 : 0,
-              shadowColor: primaryColor.withValues(alpha: 0.3),
-              child: InkWell(
-                onTap: _hasText ? () => _sendMessage() : null,
-                customBorder: const CircleBorder(),
-                child: SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Icon(
-                    Icons.send_rounded,
-                    color: _hasText ? Colors.white : const Color(0xFF94A3B8),
-                    size: 19,
-                  ),
-                ),
-              ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            tooltip: 'Kirim pesan',
+            style: IconButton.styleFrom(
+              backgroundColor: primary,
+              disabledBackgroundColor: primary,
+              foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.white,
+              minimumSize: const Size.square(52),
             ),
-          ],
-        ),
+            onPressed: _hasText ? () => _sendMessage() : null,
+            icon: const Icon(Icons.send_outlined),
+          ),
+        ],
       ),
     );
   }

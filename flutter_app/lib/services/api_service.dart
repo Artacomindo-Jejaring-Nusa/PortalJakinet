@@ -498,68 +498,127 @@ class ApiService {
     }
   }
 
-  // Fetch Technician Support Tickets List
-  Future<List<TechnicianTicket>> getTechnicianTickets() async {
-    try {
-      final token = await _getAdminToken();
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
 
-      final endpoints = [
-        '/trouble-tickets?limit=100&_t=$timestamp',
-      ];
+  Future<Map<String, dynamic>> _ticketData(String endpoint) async {
+    final token = await _getAdminToken();
+    final response = await http
+        .get(
+          Uri.parse('${AppConstants.apiBaseUrl}/trouble-tickets$endpoint'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 12));
+    if (response.statusCode != 200) {
+      throw StateError('Tiket tidak dapat dimuat');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
 
-      List<TechnicianTicket> tickets = [];
-      for (var ep in endpoints) {
-        final response = await http.get(
-          Uri.parse('${AppConstants.apiBaseUrl}$ep'),
+  Future<List<TechnicianTicket>> getTechnicianTickets(int technicianId) async {
+    if (technicianId <= 0) throw StateError('ID teknisi tidak valid');
+    final tickets = <int, TechnicianTicket>{};
+    for (int page = 1; ; page++) {
+      final data = await _ticketData(
+        '?assigned_to=$technicianId&show_closed=true&pageSize=100&page=$page',
+      );
+      final rows = data['data'] as List;
+      final before = tickets.length;
+      for (final row in rows) {
+        final ticket = TechnicianTicket.fromJson(row);
+        tickets[ticket.id] = ticket;
+      }
+      if (tickets.length >= (data['total'] as int? ?? tickets.length) ||
+          tickets.length == before) {
+        break;
+      }
+    }
+    return tickets.values.toList();
+  }
+
+  Future<List<TechnicianTicketAction>> getTicketWork(int id) async {
+    final results = await Future.wait([
+      _ticketData('/$id/history'),
+      _ticketData('/$id/actions'),
+    ]);
+    return ticketWork(
+      results.first['data'] as List? ?? [],
+      results.last['data'] as List? ?? [],
+    );
+  }
+
+  static List<TechnicianTicketAction> ticketWork(List history, List actions) {
+    final events = <TechnicianTicketAction>[];
+    for (final item in history) {
+      final status = item['new_status'];
+      final title =
+          const {
+            'open': 'Tiket dibuka',
+            'in_progress': 'Dalam penanganan',
+            'pending_customer': 'Menunggu pelanggan',
+            'pending_vendor': 'Menunggu vendor',
+            'closed': 'Tiket ditutup',
+            'resolved': 'Selesai',
+            'cancelled': 'Dibatalkan',
+          }[status] ??
+          status ??
+          'Perubahan status';
+      events.add(
+        TechnicianTicketAction(
+          actionType: title,
+          note: item['notes'] ?? '',
+          userName: item['changed_user']?['name'] ?? '',
+          createdAt: item['created_at'] ?? '',
+        ),
+      );
+    }
+    for (final item in actions) {
+      final time = item['created_at'] ?? '';
+      final note = item['notes'] ?? '';
+      final title = item['action_description'] ?? '';
+      final details = <String>{
+        for (final v in [item['summary_problem'], item['summary_action'], note])
+          if (v is String && v.trim().isNotEmpty && v != title) v,
+      }.join('\n');
+      final duplicate = events.indexWhere(
+        (e) => e.createdAt == time && e.note == note && note.isNotEmpty,
+      );
+      final event = TechnicianTicketAction(
+        actionType: title.isEmpty ? 'Catatan teknisi' : title,
+        note: details,
+        userName: item['taken_user']?['name'] ?? '',
+        createdAt: time,
+      );
+      if (duplicate < 0) {
+        events.add(event);
+      } else {
+        events[duplicate] = event;
+      }
+    }
+    return events..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  }
+
+  Future<bool> updateTicketStatus(
+    int ticketId,
+    Map<String, String> fields,
+  ) async {
+    final token = await _getAdminToken();
+    final response = await http
+        .post(
+          Uri.parse(
+            '${AppConstants.apiBaseUrl}/trouble-tickets/$ticketId/status',
+          ),
           headers: {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
           },
-        ).timeout(const Duration(seconds: 8));
-
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          final list = _extractArray(data);
-          if (list.isNotEmpty) {
-            tickets = list.map((item) => TechnicianTicket.fromJson(item)).toList();
-            break;
-          }
-        }
-      }
-
-      return tickets;
-    } catch (e) {
-      print('Error fetching technician tickets: $e');
-      return [];
-    }
+          body: jsonEncode(fields),
+        )
+        .timeout(const Duration(seconds: 15));
+    return response.statusCode == 200 || response.statusCode == 201;
   }
 
-  // Update Ticket Status & Add Action Note
-  Future<bool> updateTicketStatus(int ticketId, String status, String note) async {
-    try {
-      final token = await _getAdminToken();
-      final response = await http.post(
-        Uri.parse('${AppConstants.apiBaseUrl}/trouble-tickets/$ticketId/action'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'status': status,
-          'notes': note,
-          'action_type': 'Update Status oleh Teknisi',
-        }),
-      );
-
-      return response.statusCode == 200 || response.statusCode == 201;
-    } catch (e) {
-      print('Error updating ticket status: $e');
-      return false;
-    }
-  }
-
-  // Update Installation Task Status
   Future<bool> updateInstallationStatus(int pelangganId, String status, String note) async {
     try {
       final token = await _getAdminToken();

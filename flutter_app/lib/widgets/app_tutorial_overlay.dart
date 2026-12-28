@@ -1,9 +1,11 @@
+import '../widgets/portal_panel.dart';
 import 'package:flutter/material.dart';
 
 class TutorialStep {
   final GlobalKey targetKey;
   final String title;
   final String description;
+  final String? summary, value;
   final IconData? icon;
   final EdgeInsets padding;
   final double borderRadius;
@@ -12,6 +14,8 @@ class TutorialStep {
     required this.targetKey,
     required this.title,
     required this.description,
+    this.summary,
+    this.value,
     this.icon,
     this.padding = const EdgeInsets.all(8),
     this.borderRadius = 16,
@@ -137,7 +141,127 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
     final currentStep = widget.steps[_currentIndex];
     final targetRect = _getTargetRect(currentStep);
     final screenSize = MediaQuery.of(context).size;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    if (currentStep.summary != null) {
+      final last = _currentIndex == widget.steps.length - 1;
+      return Scaffold(
+        backgroundColor: const Color(0xfff5f7fb),
+        appBar: AppBar(
+          toolbarHeight: 68,
+          centerTitle: false,
+          scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false,
+          backgroundColor: Colors.white,
+          title: Text(
+            'Panduan aplikasi',
+            style: portalHeading.copyWith(fontSize: 22),
+          ),
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
+                color: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 34,
+                    horizontal: 12,
+                  ),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 36,
+                        backgroundColor: primaryColor.withValues(alpha: .09),
+                        child: Icon(currentStep.icon, color: primaryColor),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        currentStep.summary!,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        currentStep.value!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: primaryColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 30),
+              Text(
+                '${_currentIndex + 1} dari ${widget.steps.length}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: primaryColor,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                currentStep.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                currentStep.description,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  color: Color(0xff566782),
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton(
+                  style: portalButton(context),
+                  onPressed: _next,
+                  child: Text(last ? 'Kembali ke beranda' : 'Lanjut'),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    TextButton(onPressed: _prev, child: const Text('Kembali')),
+                    if (!last)
+                      TextButton(
+                        onPressed: widget.onSkip ?? widget.onFinish,
+                        child: const Text('Lewati'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     // Tentukan apakah tooltip berada di atas atau di bawah target
     bool isTargetInTopHalf = true;
@@ -168,8 +292,9 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
               child: IgnorePointer(
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius:
-                        BorderRadius.circular(currentStep.borderRadius),
+                    borderRadius: BorderRadius.circular(
+                      currentStep.borderRadius,
+                    ),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: 0.9),
                       width: 2.5,
@@ -192,13 +317,19 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
             right: 20,
             top: targetRect != null
                 ? (isTargetInTopHalf
-                    ? (targetRect.bottom + 20).clamp(60.0, screenSize.height - 240.0)
-                    : null)
+                      ? (targetRect.bottom + 20).clamp(
+                          60.0,
+                          screenSize.height - 240.0,
+                        )
+                      : null)
                 : screenSize.height * 0.35,
             bottom: targetRect != null
                 ? (!isTargetInTopHalf
-                    ? (screenSize.height - targetRect.top + 20).clamp(80.0, screenSize.height - 220.0)
-                    : null)
+                      ? (screenSize.height - targetRect.top + 20).clamp(
+                          80.0,
+                          screenSize.height - 220.0,
+                        )
+                      : null)
                 : null,
             child: FadeTransition(
               opacity: _fadeAnimation,
@@ -223,33 +354,12 @@ class _AppTutorialOverlayState extends State<AppTutorialOverlay>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                currentStep.icon ?? Icons.help_outline_rounded,
-                                size: 14,
-                                color: primaryColor,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Langkah ${_currentIndex + 1} dari ${widget.steps.length}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: primaryColor,
-                                ),
-                              ),
-                            ],
+                        Text(
+                          '${_currentIndex + 1} dari ${widget.steps.length}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
                           ),
                         ),
                         TextButton(
@@ -381,15 +491,13 @@ class _HolePainter extends CustomPainter {
   final Rect? targetRect;
   final double borderRadius;
 
-  _HolePainter({
-    required this.targetRect,
-    required this.borderRadius,
-  });
+  _HolePainter({required this.targetRect, required this.borderRadius});
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xCC0B132B) // Semi-transparan elegan (80% opacity)
+      ..color =
+          const Color(0xCC0B132B) // Semi-transparan elegan (80% opacity)
       ..style = PaintingStyle.fill;
 
     final backgroundPath = Path()
@@ -398,10 +506,7 @@ class _HolePainter extends CustomPainter {
     if (targetRect != null) {
       final holePath = Path()
         ..addRRect(
-          RRect.fromRectAndRadius(
-            targetRect!,
-            Radius.circular(borderRadius),
-          ),
+          RRect.fromRectAndRadius(targetRect!, Radius.circular(borderRadius)),
         );
       final combinedPath = Path.combine(
         PathOperation.difference,

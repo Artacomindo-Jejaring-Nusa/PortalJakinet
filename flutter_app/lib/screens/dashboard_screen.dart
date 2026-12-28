@@ -1,8 +1,11 @@
+import '../widgets/app_update_notice.dart';
+import 'report_screen.dart';
+import '../models/invoice.dart';
+import 'payment_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/customer_provider.dart';
 import '../providers/chat_provider.dart';
-import '../services/app_update_service.dart';
 import 'home_tab.dart';
 import 'history_tab.dart';
 import 'ticket_tab.dart';
@@ -16,7 +19,8 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
   final GlobalKey<HomeTabState> _homeKey = GlobalKey<HomeTabState>();
 
@@ -27,21 +31,23 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tabs = [
-      HomeTab(key: _homeKey),
-      const HistoryTab(),
+      HomeTab(key: _homeKey, onTab: _switchTab, onPay: _pay, onReport: _report),
+      HistoryTab(
+        onPay: _pay,
+        onTab: _switchTab,
+        onGuide: () => _homeKey.currentState?.paymentGuide(),
+      ),
       TicketTab(
-        onGoToChat: () {
-          setState(() => _currentIndex = 3);
-          context.read<ChatProvider>().setChatTabActive(true);
-        },
+        onReport: _report,
+        onHome: () => _switchTab(0),
+        onGoToChat: () => _switchTab(3),
       ),
       const PesanTab(),
-      const SettingsTab(),
+      SettingsTab(onGuide: _guide),
     ];
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initChatIfPossible();
-      AppUpdateService.checkForUpdate(context);
     });
   }
 
@@ -56,6 +62,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     if (state == AppLifecycleState.resumed) {
       // Saat aplikasi dibuka kembali dari background/keluar, otomatis sinkronkan ulang pesan & reconnect socket
       _initChatIfPossible(forceRefresh: true);
+      _checkPayment();
     }
   }
 
@@ -75,221 +82,265 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     }
   }
 
+  Future<void> _report() async {
+    final customer = context.read<CustomerProvider>().customerData?.pelanggan;
+    if (customer == null) return;
+    final address = customer.alamat2.isNotEmpty
+        ? customer.alamat2
+        : customer.alamat;
+    final sent = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReportScreen(address: address.isEmpty ? '-' : address),
+      ),
+    );
+    if (mounted && sent == true) _switchTab(3);
+  }
+
+  Invoice? _pending;
+  bool _launching = false;
+  Future<void> _pay(Invoice invoice) async {
+    if (_launching || invoice.checkout == null) return;
+    _launching = true;
+    _pending = invoice;
+    final opened = await openExternal(context, invoice.checkout!);
+    if (!opened) _pending = null;
+    _launching = false;
+  }
+
+  Future<void> _checkPayment() async {
+    final previous = _pending;
+    if (previous == null) return;
+    _pending = null;
+    final provider = context.read<CustomerProvider>();
+    await provider.refresh(showLoading: false);
+    if (!mounted || _pending != null) return;
+    for (final invoice in provider.activeInvoices) {
+      if (invoice.id == previous.id &&
+          invoice.invoiceNumber == previous.invoiceNumber &&
+          invoice.isPaid) {
+        await showReceipt(
+          context,
+          provider,
+          invoice,
+          _switchTab,
+          success: true,
+        );
+        return;
+      }
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pembayaran belum terkonfirmasi. Periksa kembali di Riwayat.',
+        ),
+      ),
+    );
+  }
+
+  void _switchTab(int index) {
+    setState(() => _currentIndex = index);
+    context.read<ChatProvider>().setChatTabActive(index == 3);
+  }
+
+  void _guide() {
+    _switchTab(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _homeKey.currentState?.showTutorial();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CustomerProvider>();
-    final themeColor = Theme.of(context).primaryColor;
-
+    final themeColor = Theme.of(context).colorScheme.primary;
+    const titles = [
+      'Portal Ajnusa',
+      'Riwayat transaksi',
+      'Tiket gangguan',
+      'Pesan',
+      'Akun saya',
+    ];
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                image: DecorationImage(
-                  image: AssetImage(provider.brandLogo),
-                  fit: BoxFit.cover,
-                ),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  provider.brandTitle,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                const Text(
-                  'Customer Portal',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFF64748B),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        actions: [
-          // Tutorial / Panduan Button
-          IconButton(
-            icon: const Icon(
-              Icons.help_outline_rounded,
-              color: Color(0xFF64748B),
-            ),
-            tooltip: 'Panduan Aplikasi',
-            onPressed: () {
-              if (_currentIndex != 0) {
-                setState(() => _currentIndex = 0);
-              }
-              Future.delayed(const Duration(milliseconds: 300), () {
-                _homeKey.currentState?.showTutorial();
-              });
-            },
-          ),
-          // Logout Button
-          IconButton(
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: Color(0xFF64748B),
-            ),
-            tooltip: 'Keluar',
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  title: const Text(
-                    'Keluar Akun',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  content: const Text(
-                    'Apakah Anda yakin ingin keluar dari portal pelanggan?',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Batal'),
+      backgroundColor: _currentIndex == 3
+          ? Colors.white
+          : const Color(0xfff5f7fb),
+      appBar: _currentIndex == 3
+          ? null
+          : AppBar(
+              backgroundColor: Colors.white,
+              scrolledUnderElevation: 0,
+              centerTitle: false,
+              toolbarHeight: 68,
+              titleSpacing: 20,
+              title: Row(
+                children: [
+                  if (_currentIndex == 0) ...[
+                    Image.asset(
+                      provider.brandLogo,
+                      height: 42,
+                      width: provider.isJelantik ? 48 : 86,
+                      fit: BoxFit.contain,
                     ),
-                    TextButton(
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        await provider.logout();
-                      },
-                      child: const Text(
-                        'Keluar',
-                        style: TextStyle(
-                          color: Colors.red,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      titles[_currentIndex],
+                      style: TextStyle(
+                        fontSize: _currentIndex == 0 ? 16 : 22,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xff142445),
                       ),
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
+                  ),
+                ],
+              ),
+              actions: _currentIndex == 0
+                  ? [
+                      IconButton.filledTonal(
+                        tooltip: 'Hubungi CS',
+                        style: IconButton.styleFrom(
+                          backgroundColor: themeColor.withValues(alpha: .09),
+                          foregroundColor: themeColor,
+                        ),
+                        onPressed: () => _switchTab(3),
+                        icon: const Icon(Icons.headset_mic_outlined),
+                      ),
+                      const SizedBox(width: 12),
+                    ]
+                  : null,
+            ),
       body: SafeArea(
         child: IndexedStack(
           index: _currentIndex,
           children: [
             RefreshIndicator(
-              onRefresh: provider.refresh,
+              onRefresh: () {
+                UpdateHost.check(context);
+                return provider.refresh();
+              },
               child: _tabs[0],
             ),
-            RefreshIndicator(
-              onRefresh: provider.refresh,
-              child: _tabs[1],
-            ),
-            RefreshIndicator(
-              onRefresh: provider.refresh,
-              child: _tabs[2],
-            ),
+            RefreshIndicator(onRefresh: provider.refresh, child: _tabs[1]),
+            RefreshIndicator(onRefresh: provider.refresh, child: _tabs[2]),
             _tabs[3], // PesanTab: state chat, input, scroll selalu terjaga
-            RefreshIndicator(
-              onRefresh: provider.refresh,
-              child: _tabs[4],
-            ),
+            RefreshIndicator(onRefresh: provider.refresh, child: _tabs[4]),
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-          context.read<ChatProvider>().setChatTabActive(index == 3);
-        },
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: themeColor,
-        unselectedItemColor: const Color(0xFF94A3B8),
-        backgroundColor: Colors.white,
-        elevation: 8,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.history_outlined),
-            activeIcon: Icon(Icons.history_rounded),
-            label: 'History',
-          ),
-          BottomNavigationBarItem(
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.confirmation_number_outlined),
-                if (provider.activeTickets.isNotEmpty)
-                  Positioned(
-                    top: -2,
-                    right: -4,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF59E0B),
-                        shape: BoxShape.circle,
+      bottomNavigationBar: PortalNavigation(
+        index: _currentIndex,
+        onTab: _switchTab,
+        hasTickets: provider.activeTickets.isNotEmpty,
+      ),
+    );
+  }
+}
+
+class PortalNavigation extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTab;
+  final bool hasTickets;
+  const PortalNavigation({
+    super.key,
+    required this.index,
+    required this.onTab,
+    required this.hasTickets,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    const labels = ['Beranda', 'Riwayat', 'Tiket', 'Pesan', 'Akun'];
+    const icons = [
+      Icons.home_outlined,
+      Icons.history,
+      Icons.confirmation_number_outlined,
+      Icons.chat_bubble_outline,
+      Icons.person_outline,
+    ];
+    return Material(
+      color: Colors.white,
+      shape: const Border(top: BorderSide(color: Color(0xffe3e9f2))),
+      borderOnForeground: false,
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (final i in [1, 2, 0, 3, 4])
+              Expanded(
+                child: Semantics(
+                  selected: index == i,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onTab(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 42,
+                            child: OverflowBox(
+                              maxHeight: 58,
+                              child: Transform.translate(
+                                offset: Offset(0, i == 0 ? -8 : 0),
+                                child: Container(
+                                  width: i == 0 ? 58 : 46,
+                                  height: i == 0 ? 58 : 34,
+                                  decoration: BoxDecoration(
+                                    color: i == 0
+                                        ? color
+                                        : index == i
+                                        ? color.withValues(alpha: .09)
+                                        : null,
+                                    border: i == 0
+                                        ? Border.all(
+                                            color: Colors.white,
+                                            width: 4,
+                                          )
+                                        : null,
+                                    borderRadius: BorderRadius.circular(29),
+                                  ),
+                                  child: Center(
+                                    child: Badge(
+                                      isLabelVisible: i == 2 && hasTickets,
+                                      backgroundColor: Colors.orange,
+                                      child: Icon(
+                                        icons[i],
+                                        color: i == 0
+                                            ? Colors.white
+                                            : index == i
+                                            ? color
+                                            : const Color(0xff526686),
+                                        size: i == 0 ? 27 : 22,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            labels[i],
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: i == index
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: index == i
+                                  ? color
+                                  : const Color(0xff526686),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-              ],
-            ),
-            activeIcon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.confirmation_number_rounded),
-                if (provider.activeTickets.isNotEmpty)
-                  Positioned(
-                    top: -2,
-                    right: -4,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF59E0B),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            label: 'Tiket',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.message_outlined),
-            activeIcon: Icon(Icons.message_rounded),
-            label: 'Pesan',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.settings_outlined),
-            activeIcon: Icon(Icons.settings_rounded),
-            label: 'Settings',
-          ),
-        ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

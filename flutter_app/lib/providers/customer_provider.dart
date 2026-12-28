@@ -210,11 +210,7 @@ class CustomerProvider with ChangeNotifier {
 
   Invoice? get currentActiveBill {
     final unpaid = allInvoices.where((inv) {
-      final status = inv.statusInvoice.toLowerCase();
-      final isPaid = status == 'lunas' || status.contains('lunas') || status.contains('paid');
-      final isExpired = status.contains('expired') || status.contains('kadaluarsa') || status.contains('kadaluwarsa');
-      final isCancelled = status.contains('batal') || status.contains('cancel');
-      return !isPaid && !isExpired && !isCancelled;
+      return !inv.isPaid && !inv.isExpired();
     }).toList();
     if (unpaid.isEmpty) return null;
     unpaid.sort((a, b) {
