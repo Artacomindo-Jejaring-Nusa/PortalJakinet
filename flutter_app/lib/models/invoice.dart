@@ -30,7 +30,10 @@ class Invoice {
   factory Invoice.fromJson(Map<String, dynamic> json) {
     return Invoice(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      pelangganId: (json['pelanggan_id'] as num?)?.toInt() ?? (json['id_pelanggan'] as num?)?.toInt() ?? 0,
+      pelangganId:
+          (json['pelanggan_id'] as num?)?.toInt() ??
+          (json['id_pelanggan'] as num?)?.toInt() ??
+          0,
       invoiceNumber: json['invoice_number'] ?? '',
       totalHarga: (json['total_harga'] as num?)?.toInt() ?? 0,
       statusInvoice: json['status_invoice'] ?? '',
@@ -61,9 +64,20 @@ class Invoice {
     };
   }
 
+  bool get isPaid =>
+      const {'lunas', 'paid'}.contains(statusInvoice.trim().toLowerCase());
+
+  Uri? get checkout {
+    if (isPaid || isExpired()) return null;
+    final uri = Uri.tryParse(paymentLink?.trim() ?? '');
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
+        ? uri
+        : null;
+  }
+
   bool isExpired() {
     final status = statusInvoice.toLowerCase();
-    if (status == 'lunas' || status.contains('lunas') || status.contains('paid')) return false;
+    if (isPaid) return false;
 
     if (status.contains('batal') || status.contains('cancel')) return true;
 
@@ -76,7 +90,3 @@ class Invoice {
     return false;
   }
 }
-
-
-
-

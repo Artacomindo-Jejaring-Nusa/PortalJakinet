@@ -42,7 +42,7 @@ class AppTheme {
 
   // Jakinet Theme (Red-based)
   static ThemeData get jakinetTheme {
-    const primaryColor = Color(0xFFDC2626);
+    const primaryColor = Color(0xFFC52132);
     const primaryHover = Color(0xFFB91C1C);
     
     return ThemeData(
@@ -93,7 +93,7 @@ class AppTheme {
 
   // Jelantik Theme (Blue-based)
   static ThemeData get jelantikTheme {
-    const primaryColor = Color(0xFF2563EB);
+    const primaryColor = Color(0xFF124ADB);
     const primaryHover = Color(0xFF1D4ED8);
 
     return ThemeData(

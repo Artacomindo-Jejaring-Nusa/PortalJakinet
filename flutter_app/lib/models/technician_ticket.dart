@@ -22,8 +22,14 @@ class TechnicianTicketAction {
     }
 
     return TechnicianTicketAction(
-      actionType: json['action_type'] ?? json['type'] ?? json['action'] ?? 'Catatan',
-      note: json['notes'] ?? json['note'] ?? json['description'] ?? json['pesan'] ?? '',
+      actionType:
+          json['action_type'] ?? json['type'] ?? json['action'] ?? 'Catatan',
+      note:
+          json['notes'] ??
+          json['note'] ??
+          json['description'] ??
+          json['pesan'] ??
+          '',
       userName: user,
       createdAt: json['created_at'] ?? json['date'] ?? json['tgl'] ?? '',
     );
@@ -53,6 +59,7 @@ class TechnicianTicket {
   final String status; // Open, On Progress, Resolved, Closed
   final String solution;
   final String createdAt;
+  final String? resolvedAt;
   final List<TechnicianTicketAction> actions;
 
   TechnicianTicket({
@@ -69,21 +76,27 @@ class TechnicianTicket {
     required this.status,
     required this.solution,
     required this.createdAt,
+    this.resolvedAt,
     this.actions = const [],
   });
 
   factory TechnicianTicket.fromJson(Map<String, dynamic> json) {
     final pelanggan = json['pelanggan'] ?? {};
-    
+
     List<TechnicianTicketAction> actionList = [];
-    final rawActions = json['actions'] ?? json['action_history'] ?? json['history'] ?? json['logs'];
+    final rawActions =
+        json['actions'] ??
+        json['action_history'] ??
+        json['history'] ??
+        json['logs'];
     if (rawActions != null && rawActions is List) {
       actionList = rawActions
           .map((item) => TechnicianTicketAction.fromJson(item))
           .toList();
     }
 
-    final ticketNo = json['ticket_number'] ??
+    final ticketNo =
+        json['ticket_number'] ??
         json['no_tiket'] ??
         json['ticket_no'] ??
         json['number'] ??
@@ -93,22 +106,65 @@ class TechnicianTicket {
     final statusStr = json['status'] ?? 'Open';
 
     return TechnicianTicket(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id'].toString()) ?? 0,
       ticketNumber: ticketNo.toString(),
       pelangganId: json['pelanggan_id'] ?? json['id_pelanggan'] ?? 0,
-      customerName: pelanggan['nama'] ?? json['nama_pelanggan'] ?? json['customer_name'] ?? 'Pelanggan',
-      customerPhone: pelanggan['no_telp'] ?? pelanggan['whatsapp'] ?? json['no_telp'] ?? '',
+      customerName:
+          pelanggan['nama'] ??
+          json['nama_pelanggan'] ??
+          json['customer_name'] ??
+          'Pelanggan',
+      customerPhone:
+          pelanggan['no_telp'] ??
+          pelanggan['whatsapp'] ??
+          json['no_telp'] ??
+          '',
       address: pelanggan['alamat'] ?? json['alamat'] ?? 'Lokasi Pelanggan',
-      title: json['judul'] ?? json['title'] ?? json['subject'] ?? 'Laporan Gangguan',
+      title:
+          json['judul'] ??
+          json['title'] ??
+          json['subject'] ??
+          'Laporan Gangguan',
       category: json['kategori'] ?? json['category'] ?? 'Jaringan',
-      description: json['deskripsi'] ?? json['description'] ?? json['pesan'] ?? '',
+      description:
+          json['deskripsi'] ?? json['description'] ?? json['pesan'] ?? '',
       priority: priorityStr.toString(),
       status: statusStr.toString(),
-      solution: json['solusi'] ?? json['solution'] ?? '',
+      resolvedAt: json['resolved_at'],
+      solution:
+          json['resolution_notes'] ?? json['solusi'] ?? json['solution'] ?? '',
       createdAt: json['tgl_laporan'] ?? json['created_at'] ?? '',
       actions: actionList,
     );
   }
+
+  bool get cancelled => const {
+    'cancelled',
+    'canceled',
+    'batal',
+    'dibatalkan',
+  }.contains(status.toLowerCase());
+  bool get completed =>
+      const {'resolved', 'closed', 'selesai'}.contains(status.toLowerCase());
+  bool get finished => cancelled || completed;
+  bool get paused =>
+      status.toLowerCase().startsWith('pending') ||
+      status.toLowerCase() == 'tertunda';
+  bool get active => !paused && !finished;
+  bool get started =>
+      status.toLowerCase().contains('progress') ||
+      status.toLowerCase().contains('proses');
+  String get label => cancelled
+      ? 'Dibatalkan'
+      : completed
+      ? 'Selesai'
+      : paused
+      ? 'Tertunda'
+      : started
+      ? 'Diproses'
+      : 'Baru';
 
   TechnicianTicket copyWith({
     String? status,
@@ -128,6 +184,7 @@ class TechnicianTicket {
       priority: priority,
       status: status ?? this.status,
       solution: solution ?? this.solution,
+      resolvedAt: resolvedAt,
       createdAt: createdAt,
       actions: actions ?? this.actions,
     );

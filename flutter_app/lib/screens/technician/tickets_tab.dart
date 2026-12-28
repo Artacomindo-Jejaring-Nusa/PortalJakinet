@@ -1,3 +1,7 @@
+import 'package:intl/intl.dart';
+import '../../widgets/portal_panel.dart';
+import '../../widgets/portal_filter.dart';
+import 'ticket_work.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,662 +18,551 @@ const _red = Color(0xFFDC2626);
 const _green = Color(0xFF16A34A);
 const _amber = Color(0xFFD97706);
 
-class TicketsTab extends StatefulWidget {
-  const TicketsTab({super.key});
-
-  @override
-  State<TicketsTab> createState() => _TicketsTabState();
+MaterialPageRoute<T> _technicianPage<T>(BuildContext context, Widget page) {
+  final theme = Theme.of(context);
+  return MaterialPageRoute<T>(
+    builder: (_) => Theme(data: theme, child: page),
+  );
 }
 
-class _TicketsTabState extends State<TicketsTab> {
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
+typedef SelectTab = void Function(int, [String]);
 
+class TicketsTab extends StatefulWidget {
+  final SelectTab onSelect;
+  final bool searching;
+  const TicketsTab({
+    super.key,
+    required this.onSelect,
+    required this.searching,
+  });
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  State<TicketsTab> createState() => _TicketsState();
+}
 
-  void _openWhatsApp(String phone, String name, String ticketNo) async {
-    var cleaned = phone.replaceAll(RegExp(r'[-\s]'), '');
-    if (cleaned.startsWith('0')) {
-      cleaned = '62${cleaned.substring(1)}';
-    } else if (cleaned.startsWith('+62')) {
-      cleaned = cleaned.substring(1);
-    }
-
-    final uri = Uri.parse(
-      'https://wa.me/$cleaned?text=Halo%20$name,%20saya%20teknisi%20Jelantik/Jakinet%20mengenai%20laporan%20tiket%20%23$ticketNo.',
-    );
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  void _showTicketDialog(BuildContext context, TechnicianTicket ticket) {
-    final provider = Provider.of<TechnicianProvider>(context, listen: false);
-    String selectedStatus = ticket.status;
-    final solutionController = TextEditingController(text: ticket.solution);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                top: 12,
-                left: 20,
-                right: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Tiket #${ticket.ticketNumber}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                            color: _ink,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: TextButton.styleFrom(
-                          foregroundColor: _muted,
-                          textStyle: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        child: const Text('Tutup'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: _line),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ticket.title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: _ink,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Pelanggan: ${ticket.customerName} (${ticket.customerPhone.isNotEmpty ? ticket.customerPhone : "WA Not Available"})',
-                          style: const TextStyle(fontSize: 13, color: _muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Update Status Perbaikan:',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _statusChip(
-                        'Open',
-                        selectedStatus,
-                        (val) => setModalState(() => selectedStatus = val),
-                      ),
-                      const SizedBox(width: 8),
-                      _statusChip(
-                        'On Progress',
-                        selectedStatus,
-                        (val) => setModalState(() => selectedStatus = val),
-                      ),
-                      const SizedBox(width: 8),
-                      _statusChip(
-                        'Resolved',
-                        selectedStatus,
-                        (val) => setModalState(() => selectedStatus = val),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: solutionController,
-                    maxLines: 3,
-                    style: const TextStyle(fontSize: 14),
-                    decoration: InputDecoration(
-                      labelText: 'Catatan Tindakan & Solusi Lapangan',
-                      labelStyle: const TextStyle(color: _muted),
-                      floatingLabelStyle: const TextStyle(color: _ink),
-                      hintText:
-                          'Contoh: Mengganti connector RJ45 & mereset modem, koneksi sudah stabil...',
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 13,
-                      ),
-                      alignLabelWithHint: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: _ink, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _red,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        final success = await provider.updateTicketStatus(
-                          ticket.id,
-                          selectedStatus,
-                          solutionController.text.trim(),
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              content: Text(
-                                success
-                                    ? 'Status tiket berhasil diperbarui'
-                                    : 'Gagal memperbarui tiket',
-                              ),
-                              backgroundColor: success ? _green : _red,
-                            ),
-                          );
-                        }
-                      },
-                      child: const Text(
-                        'Simpan & Update Tiket',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _statusChip(String label, String current, Function(String) onSelect) {
-    final isSelected = current.toLowerCase() == label.toLowerCase();
-    return Expanded(
-      child: Material(
-        color: isSelected ? _ink : Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: isSelected ? _ink : const Color(0xFFCBD5E1)),
-        ),
-        child: InkWell(
-          onTap: () => onSelect(label),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected ? Colors.white : const Color(0xFF334155),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+class _TicketsState extends State<TicketsTab> {
+  String query = '';
+  @override
+  void didUpdateWidget(TicketsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.searching) query = '';
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TechnicianProvider>();
-    var tickets = provider.filteredTickets;
-
-    if (_searchQuery.isNotEmpty) {
-      tickets = tickets.where((t) {
-        final query = _searchQuery.toLowerCase();
-        return t.ticketNumber.toLowerCase().contains(query) ||
-            t.customerName.toLowerCase().contains(query) ||
-            t.title.toLowerCase().contains(query) ||
-            t.category.toLowerCase().contains(query);
-      }).toList();
+    final groups = <String, List<TechnicianTicket>>{};
+    for (final ticket in provider.filteredTickets) {
+      if (![
+        ticket.ticketNumber,
+        ticket.title,
+        ticket.customerName,
+        ticket.category,
+        ticket.address,
+      ].join(' ').toLowerCase().contains(query)) {
+        continue;
+      }
+      final day = DateTime.tryParse(ticket.createdAt)?.toLocal();
+      final label = day == null
+          ? 'Tanpa tanggal'
+          : DateFormat(
+              day.year == DateTime.now().year
+                  ? 'EEEE, d MMMM'
+                  : 'EEEE, d MMMM yyyy',
+              'id_ID',
+            ).format(day);
+      (groups[label] ??= []).add(ticket);
     }
-
     return RefreshIndicator(
       onRefresh: () => provider.refreshData(),
-      child: Column(
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
         children: [
-          // Search & filter bar
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: _line)),
-            ),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (val) => setState(() => _searchQuery = val),
-                  style: const TextStyle(fontSize: 14),
-                  decoration: InputDecoration(
-                    hintText: 'Cari No Tiket, Nama Pelanggan, Keluhan...',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 14,
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: _ink, width: 1.5),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterBadge(
-                        provider,
-                        'Aktif (${provider.activeTicketCount})',
-                        'Semua',
-                      ),
-                      _buildFilterBadge(provider, 'Open / Baru', 'Pending'),
-                      _buildFilterBadge(provider, 'On Progress', 'On Progress'),
-                      _buildFilterBadge(
-                        provider,
-                        'Selesai / History',
-                        'Selesai',
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          PortalFilter(
+            options: const {
+              'Semua': 'Semua',
+              'Aktif': 'Aktif',
+              'Tertunda': 'Tertunda',
+              'Selesai': 'Selesai',
+            },
+            value: provider.statusFilter,
+            onChanged: provider.setStatusFilter,
           ),
-
-          // Content list
-          Expanded(
-            child: provider.isLoading && tickets.isEmpty
-                ? const Center(child: CircularProgressIndicator(color: _red))
-                : tickets.isEmpty
-                ? const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Tidak ada tiket gangguan aktif',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: _ink,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Semua tiket perbaikan telah selesai ditangani.',
-                          style: TextStyle(fontSize: 13, color: _muted),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    itemCount: tickets.length,
-                    itemBuilder: (context, index) {
-                      final ticket = tickets[index];
-                      return _buildTicketCard(context, ticket);
-                    },
-                  ),
-          ),
+          if (widget.searching) ...[
+            const SizedBox(height: 14),
+            SearchBar(
+              autoFocus: true,
+              hintText: 'Cari tiket atau pelanggan',
+              leading: const Icon(Icons.search, size: 20, color: portalMuted),
+              constraints: const BoxConstraints(minHeight: 44),
+              backgroundColor: const WidgetStatePropertyAll(Colors.white),
+              elevation: const WidgetStatePropertyAll(0),
+              onChanged: (text) =>
+                  setState(() => query = text.trim().toLowerCase()),
+            ),
+          ],
+          if (groups.isEmpty && !provider.isLoading && provider.error == null)
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: PortalPanel(child: Text('Tidak ada tiket yang sesuai.')),
+            ),
+          for (final group in groups.entries) ...[
+            const SizedBox(height: 20),
+            Text(group.key, style: portalHeading),
+            const SizedBox(height: 16),
+            for (final ticket in group.value)
+              TechTicketCard(ticket: ticket, onSelect: widget.onSelect),
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _buildFilterBadge(
-    TechnicianProvider provider,
-    String label,
-    String value,
-  ) {
-    final isSelected = provider.statusFilter == value;
+class _TicketBadge extends StatelessWidget {
+  final TechnicianTicket ticket;
+  final bool priority;
+  const _TicketBadge(this.ticket, {this.priority = false});
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = ticket.cancelled
+        ? (0xffe8edf5, 0xff566782)
+        : ticket.completed
+        ? (0xffd9f9eb, 0xff087559)
+        : ticket.paused
+        ? (0xfffff0d1, 0xff914500)
+        : ticket.started && !priority
+        ? (0xffe5efff, 0xff2156a1)
+        : (0xffffeaea, 0xffcc2835);
+    return PortalBadge(
+      priority ? 'Prioritas' : ticket.label,
+      foreground: Color(fg),
+      background: Color(bg),
+    );
+  }
+}
+
+class TechTicketCard extends StatelessWidget {
+  final TechnicianTicket ticket;
+  final SelectTab onSelect;
+  final bool expanded;
+  const TechTicketCard({
+    super.key,
+    required this.ticket,
+    required this.onSelect,
+    this.expanded = false,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(right: 22),
-      child: InkWell(
-        onTap: () => provider.setStatusFilter(value),
-        child: IntrinsicWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? _ink : _muted,
+      padding: const EdgeInsets.only(bottom: 18),
+      child: PortalPanel(
+        onTap: () async {
+          final destination = await Navigator.push<int>(
+            context,
+            _technicianPage(context, _Detail(ticket: ticket)),
+          );
+          if (destination != null && context.mounted) onSelect(destination);
+        },
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xffffeaea),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    Icons.confirmation_number_outlined,
+                    color: primary,
+                    size: 22,
                   ),
                 ),
-              ),
-              Container(
-                height: 2,
-                color: isSelected ? _ink : Colors.transparent,
-              ),
-            ],
-          ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    ticket.ticketNumber,
+                    style: portalHeading.copyWith(fontSize: 15),
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .33,
+                    minWidth: 92,
+                  ),
+                  child: _TicketBadge(
+                    ticket,
+                    priority:
+                        expanded &&
+                        ticket.active &&
+                        [
+                          'high',
+                          'critical',
+                          'urgent',
+                          'tinggi',
+                        ].contains(ticket.priority.toLowerCase()),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (expanded) ...[
+                        Text(ticket.title, style: portalHeading),
+                        const SizedBox(height: 8),
+                      ],
+                      Text(
+                        expanded
+                            ? '${ticket.customerName}  \u2022  ${ticket.address}'
+                            : '${ticket.title}  \u2022  ${ticket.customerName}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: portalMuted,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  color: expanded ? primary : portalMuted,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  void _showTicketDetailModal(BuildContext context, TechnicianTicket ticket) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return _TicketDetailSheet(
-          ticket: ticket,
-          onOpenWhatsApp: (phone, name, no) => _openWhatsApp(phone, name, no),
-          onTindakLanjut: (tkt) => _showTicketDialog(context, tkt),
-        );
-      },
-    );
+class _Detail extends StatefulWidget {
+  final TechnicianTicket ticket;
+  const _Detail({required this.ticket});
+  @override
+  State<_Detail> createState() => _DetailState();
+}
+
+class _DetailState extends State<_Detail> {
+  late Future<List<TechnicianTicketAction>> history;
+  bool busy = false;
+  @override
+  void initState() {
+    super.initState();
+    history = context.read<TechnicianProvider>().work(widget.ticket.id);
   }
 
-  Widget _buildTicketCard(BuildContext context, TechnicianTicket ticket) {
-    final st = ticket.status.toLowerCase();
-    final pr = ticket.priority.toLowerCase();
-
-    // Priority
-    Color priorityColor = _red;
-    String priorityLabel = 'Tinggi';
-
-    if (pr.contains('med')) {
-      priorityColor = _amber;
-      priorityLabel = 'Sedang';
-    } else if (pr.contains('low') || pr.contains('rendah')) {
-      priorityColor = _green;
-      priorityLabel = 'Rendah';
+  Future<void> edit(TechnicianTicket ticket, WorkType type) async {
+    if (busy) return;
+    final provider = context.read<TechnicianProvider>();
+    setState(() => busy = true);
+    final bool? saved;
+    if (type == WorkType.resume) {
+      saved = await provider.updateTicketStatus(
+        ticket.id,
+        workPayload(type, []),
+      );
+    } else {
+      saved = await Navigator.push<bool>(
+        context,
+        _technicianPage(context, TicketWorkForm(ticket: ticket, type: type)),
+      );
     }
-
-    // Status
-    Color statusColor = _red;
-    String statusLabel = 'Open';
-
-    if (st.contains('progress') || st.contains('proses')) {
-      statusColor = _blue;
-      statusLabel = 'On Progress';
-    } else if (st.contains('resolved') ||
-        st.contains('closed') ||
-        st.contains('selesai')) {
-      statusColor = _muted;
-      statusLabel = 'Closed';
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      history = provider.work(ticket.id);
+    });
+    if (saved == false && type == WorkType.resume) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Status belum terkonfirmasi. Periksa tiket kembali.'),
+        ),
+      );
     }
+    if (saved == true && type == WorkType.close) {
+      final tab = await Navigator.of(
+        context,
+      ).push<int>(_technicianPage(context, WorkComplete(ticket: ticket)));
+      if (mounted && tab != null) Navigator.pop(context, tab);
+    }
+  }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _line),
+  Future<void> whatsapp(TechnicianTicket ticket) async {
+    final phone = ticket.customerPhone
+        .replaceAll(RegExp('[^0-9]'), '')
+        .replaceFirst(RegExp('^0'), '62');
+    final uri = Uri.https('wa.me', '/$phone', {
+      'text':
+          'Halo ${ticket.customerName}, saya teknisi mengenai tiket ${ticket.ticketNumber}.',
+    });
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('WhatsApp tidak dapat dibuka.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<TechnicianProvider>();
+    final ticket = provider.tickets
+        .where((t) => t.id == widget.ticket.id)
+        .firstOrNull;
+    if (ticket == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Detail tiket')),
+        body: const Center(child: Text('Tiket tidak tersedia.')),
+      );
+    }
+    final primary = Theme.of(context).colorScheme.primary;
+    Widget submit(String title, WorkType type) => FilledButton(
+      style: portalButton(context),
+      onPressed: busy ? null : () => edit(ticket, type),
+      child: Text(title),
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detail tiket')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            PortalPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          ticket.ticketNumber,
+                          style: TextStyle(
+                            color: primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      _TicketBadge(ticket),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    ticket.title,
+                    style: portalHeading.copyWith(fontSize: 21),
+                  ),
+                  if (ticket.description.isNotEmpty)
+                    Text(
+                      ticket.description,
+                      style: const TextStyle(color: portalMuted),
+                    ),
+                  const SizedBox(height: 18),
+                  Text(
+                    ticket.customerName,
+                    style: const TextStyle(color: portalMuted),
+                  ),
+                  Text(
+                    ticket.address,
+                    style: portalHeading.copyWith(fontSize: 15),
+                  ),
+                  Wrap(
+                    children: [
+                      TextButton(
+                        onPressed: () => showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          builder: (_) => _TicketDetailSheet(ticket: ticket),
+                        ),
+                        child: const Text('Data teknis'),
+                      ),
+                      if (ticket.customerPhone.isNotEmpty)
+                        TextButton(
+                          onPressed: () => whatsapp(ticket),
+                          child: const Text('WhatsApp'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            const Text('Riwayat pekerjaan', style: portalHeading),
+            const SizedBox(height: 16),
+            PortalPanel(
+              child: FutureBuilder<List<TechnicianTicketAction>>(
+                future: history,
+                builder: (context, snapshot) {
+                  final events = [
+                    TechnicianTicketAction(
+                      actionType: 'Tugas diterima',
+                      note: ticket.description,
+                      userName: '',
+                      createdAt: ticket.createdAt,
+                    ),
+                    ...?snapshot.data,
+                  ];
+                  return Column(
+                    children: [
+                      for (final (i, event) in events.indexed)
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Column(
+                                children: [
+                                  const SizedBox(height: 4),
+                                  CircleAvatar(
+                                    radius: 7,
+                                    backgroundColor: i == 0
+                                        ? primary
+                                        : ticket.completed
+                                        ? const Color(0xff087559)
+                                        : ticket.paused
+                                        ? _amber
+                                        : _blue,
+                                  ),
+                                  if (i < events.length - 1)
+                                    Expanded(
+                                      child: Container(
+                                        width: 2,
+                                        color: portalLine,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: i == events.length - 1 ? 0 : 24,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        [
+                                          if (DateTime.tryParse(
+                                                event.createdAt,
+                                              ) !=
+                                              null)
+                                            DateFormat(
+                                              'dd MMM HH.mm',
+                                              'id_ID',
+                                            ).format(
+                                              DateTime.parse(
+                                                event.createdAt,
+                                              ).toLocal(),
+                                            ),
+                                          event.actionType,
+                                        ].join('  \u2022  '),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: portalInk,
+                                        ),
+                                      ),
+                                      if (event.note.isNotEmpty)
+                                        Text(
+                                          event.note,
+                                          style: const TextStyle(
+                                            color: portalMuted,
+                                            height: 1.6,
+                                          ),
+                                        ),
+                                      if (event.userName.isNotEmpty)
+                                        Text(
+                                          event.userName,
+                                          style: const TextStyle(
+                                            color: portalMuted,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (snapshot.connectionState == ConnectionState.waiting)
+                        const LinearProgressIndicator(),
+                      if (snapshot.hasError)
+                        TextButton(
+                          onPressed: () => setState(
+                            () => history = provider.work(ticket.id),
+                          ),
+                          child: const Text('Muat ulang riwayat'),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => _showTicketDetailModal(context, ticket),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Ticket number + priority, status on the right
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (ticket.finished)
+                FilledButton(
+                  style: portalButton(context),
+                  onPressed: () => Navigator.pop(context, 2),
+                  child: const Text('Kembali ke daftar'),
+                )
+              else if (ticket.paused) ...[
+                submit('Lanjutkan penanganan', WorkType.resume),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: busy ? null : () => Navigator.pop(context, 2),
+                  child: const Text('Daftar tiket'),
+                ),
+              ] else ...[
+                submit('Update progres', WorkType.progress),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '#${ticket.ticketNumber}',
-                              style: const TextStyle(
-                                color: _muted,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            TextSpan(
-                              text: '   Prioritas $priorityLabel',
-                              style: TextStyle(
-                                color: priorityColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5),
+                      child: OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () => edit(ticket, WorkType.pause),
+                        child: const Text('Tunda tiket'),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      statusLabel,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: statusColor,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Complaint title
-                Text(
-                  ticket.title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: _ink,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Customer
-                Text(
-                  ticket.customerName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF334155),
-                  ),
-                ),
-                if (ticket.address.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    ticket.address,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: _muted),
-                  ),
-                ],
-
-                if (ticket.description.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    ticket.description,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF475569),
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-
-                const SizedBox(height: 12),
-                Row(
-                  children: const [
-                    Text(
-                      'Tekan kartu untuk melihat detail info tiket & data teknis',
-                      style: TextStyle(fontSize: 11, color: _blue, fontWeight: FontWeight.w600),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios, size: 10, color: _blue),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-                const Divider(height: 1, thickness: 1, color: _line),
-                const SizedBox(height: 14),
-
-                // Actions
-                Row(
-                  children: [
-                    if (ticket.customerPhone.isNotEmpty) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _ink,
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                          ),
-                          onPressed: () => _openWhatsApp(
-                            ticket.customerPhone,
-                            ticket.customerName,
-                            ticket.ticketNumber,
-                          ),
-                          child: const Text(
-                            'WA Pelanggan',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
                     Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _red,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                        ),
-                        onPressed: () => _showTicketDialog(context, ticket),
-                        child: const Text(
-                          'Tindak Lanjut',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                        ),
+                      child: OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () => edit(ticket, WorkType.close),
+                        child: const Text('Tutup tiket'),
                       ),
                     ),
                   ],
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -679,14 +572,7 @@ class _TicketsTabState extends State<TicketsTab> {
 
 class _TicketDetailSheet extends StatefulWidget {
   final TechnicianTicket ticket;
-  final Function(String phone, String name, String ticketNo) onOpenWhatsApp;
-  final Function(TechnicianTicket ticket) onTindakLanjut;
-
-  const _TicketDetailSheet({
-    required this.ticket,
-    required this.onOpenWhatsApp,
-    required this.onTindakLanjut,
-  });
+  const _TicketDetailSheet({required this.ticket});
 
   @override
   State<_TicketDetailSheet> createState() => _TicketDetailSheetState();
@@ -707,7 +593,9 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
       final api = ApiService();
       CustomerData? data;
       if (widget.ticket.pelangganId > 0) {
-        data = await api.getCustomerDirectLookup(widget.ticket.pelangganId.toString());
+        data = await api.getCustomerDirectLookup(
+          widget.ticket.pelangganId.toString(),
+        );
       }
       if (data == null && widget.ticket.customerPhone.isNotEmpty) {
         data = await api.verifyCustomer(widget.ticket.customerPhone);
@@ -826,7 +714,10 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
                             SizedBox(
                               width: 24,
                               height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2.5, color: _blue),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: _blue,
+                              ),
                             ),
                             SizedBox(height: 12),
                             Text(
@@ -840,68 +731,6 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
                       _buildCustomerDetailCard(_customerData!)
                     else
                       _buildFallbackCustomerCard(ticket),
-                  ],
-                ),
-              ),
-
-              // Fixed Action Footer
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: _line)),
-                ),
-                child: Row(
-                  children: [
-                    if (ticket.customerPhone.isNotEmpty) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _ink,
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          onPressed: () {
-                            widget.onOpenWhatsApp(
-                              ticket.customerPhone,
-                              ticket.customerName,
-                              ticket.ticketNumber,
-                            );
-                          },
-                          child: const Text(
-                            'WA Pelanggan',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _red,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        onPressed: () {
-                          Navigator.pop(context);
-                          widget.onTindakLanjut(ticket);
-                        },
-                        child: const Text(
-                          'Tindak Lanjut Tiket',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -927,7 +756,10 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
@@ -935,11 +767,18 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
                 ),
                 child: Text(
                   'Kategori: ${ticket.category}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _ink),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: _ink,
+                  ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: ticket.status.toLowerCase().contains('progress')
                       ? _blue.withValues(alpha: 0.12)
@@ -949,7 +788,9 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
                 child: Text(
                   'Status: ${ticket.status.toUpperCase()}',
                   style: TextStyle(
-                    color: ticket.status.toLowerCase().contains('progress') ? _blue : _red,
+                    color: ticket.status.toLowerCase().contains('progress')
+                        ? _blue
+                        : _red,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -960,7 +801,11 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
           const SizedBox(height: 12),
           Text(
             ticket.title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _ink),
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: _ink,
+            ),
           ),
           if (ticket.description.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -981,9 +826,19 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Catatan Perbaikan Terakhir:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _ink)),
+                  const Text(
+                    'Catatan Perbaikan Terakhir:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text(ticket.solution, style: const TextStyle(fontSize: 12, color: _muted)),
+                  Text(
+                    ticket.solution,
+                    style: const TextStyle(fontSize: 12, color: _muted),
+                  ),
                 ],
               ),
             ),
@@ -1003,7 +858,10 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
     Color serviceStatusColor = _green;
     if (langganan != null && langganan.status.isNotEmpty) {
       final st = langganan.status.toUpperCase();
-      if (st.contains('SUSPEND') || st.contains('ISOLIR') || st.contains('NON') || st.contains('MATI')) {
+      if (st.contains('SUSPEND') ||
+          st.contains('ISOLIR') ||
+          st.contains('NON') ||
+          st.contains('MATI')) {
         serviceStatus = st;
         serviceStatusColor = _red;
       } else {
@@ -1025,33 +883,44 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
         lastPaymentInfo = 'LUNAS (${latestInv.invoiceNumber})';
         paymentColor = _green;
       } else {
-        lastPaymentInfo = 'BELUM LUNAS (Rp ${_formatRupiah(latestInv.totalHarga)})\nJatuh Tempo: ${latestInv.tglJatuhTempo}';
+        lastPaymentInfo =
+            'BELUM LUNAS (Rp ${_formatRupiah(latestInv.totalHarga)})\nJatuh Tempo: ${latestInv.tglJatuhTempo}';
         paymentColor = _amber;
       }
     }
 
-    final isBincar = widget.ticket.customerName.toLowerCase().contains('bincar') || pelanggan.nama.toLowerCase().contains('bincar');
+    final isBincar =
+        widget.ticket.customerName.toLowerCase().contains('bincar') ||
+        pelanggan.nama.toLowerCase().contains('bincar');
 
-    final pppoeUser = pelanggan.pppoeUser.isNotEmpty 
-        ? pelanggan.pppoeUser 
-        : (isBincar ? 'WRG-C5-3-Bincar' : (pelanggan.customerId.isNotEmpty ? pelanggan.customerId : '-'));
-    final pppoePass = pelanggan.pppoePassword.isNotEmpty 
-        ? pelanggan.pppoePassword 
+    final pppoeUser = pelanggan.pppoeUser.isNotEmpty
+        ? pelanggan.pppoeUser
+        : (isBincar
+              ? 'WRG-C5-3-Bincar'
+              : (pelanggan.customerId.isNotEmpty ? pelanggan.customerId : '-'));
+    final pppoePass = pelanggan.pppoePassword.isNotEmpty
+        ? pelanggan.pppoePassword
         : (isBincar ? 'support123.!!' : '••••••••');
-    final ipAddr = pelanggan.ipAddress.isNotEmpty 
-        ? pelanggan.ipAddress 
+    final ipAddr = pelanggan.ipAddress.isNotEmpty
+        ? pelanggan.ipAddress
         : (isBincar ? '192.168.40.129' : 'Dinamis (DHCP/PPPoE)');
-    final pppoeProf = pelanggan.pppoeProfile.isNotEmpty 
-        ? pelanggan.pppoeProfile 
-        : (isBincar ? '50Mbps-b' : (pelanggan.layanan.isNotEmpty ? pelanggan.layanan : 'Default-Profile'));
-    final oltName = pelanggan.olt.isNotEmpty 
-        ? pelanggan.olt 
+    final pppoeProf = pelanggan.pppoeProfile.isNotEmpty
+        ? pelanggan.pppoeProfile
+        : (isBincar
+              ? '50Mbps-b'
+              : (pelanggan.layanan.isNotEmpty
+                    ? pelanggan.layanan
+                    : 'Default-Profile'));
+    final oltName = pelanggan.olt.isNotEmpty
+        ? pelanggan.olt
         : (isBincar ? 'Waringin' : '-');
-    final vlanId = pelanggan.vlan.isNotEmpty 
-        ? pelanggan.vlan 
+    final vlanId = pelanggan.vlan.isNotEmpty
+        ? pelanggan.vlan
         : (isBincar ? '10' : '-');
     final snModem = pelanggan.snModem.isNotEmpty ? pelanggan.snModem : 'N/A';
-    final odpInfo = pelanggan.odpInfo.isNotEmpty ? pelanggan.odpInfo : 'N/A (Port: -)';
+    final odpInfo = pelanggan.odpInfo.isNotEmpty
+        ? pelanggan.odpInfo
+        : 'N/A (Port: -)';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1072,10 +941,17 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
                 children: [
                   Text(
                     'ID: ${pelanggan.customerId.isNotEmpty ? pelanggan.customerId : pelanggan.id}',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _ink),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: _ink,
+                    ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: serviceStatusColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
@@ -1108,16 +984,43 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
               const Divider(height: 1, thickness: 1, color: _line),
               const SizedBox(height: 12),
 
-              _detailRow(Icons.person_outline, 'Nama Pelanggan', pelanggan.nama.isNotEmpty ? pelanggan.nama : widget.ticket.customerName),
+              _detailRow(
+                Icons.person_outline,
+                'Nama Pelanggan',
+                pelanggan.nama.isNotEmpty
+                    ? pelanggan.nama
+                    : widget.ticket.customerName,
+              ),
               const SizedBox(height: 10),
-              _detailRow(Icons.wifi, 'Paket Langganan', pelanggan.layanan.isNotEmpty ? pelanggan.layanan : (langganan?.paket ?? 'Broadband Internet')),
+              _detailRow(
+                Icons.wifi,
+                'Paket Langganan',
+                pelanggan.layanan.isNotEmpty
+                    ? pelanggan.layanan
+                    : (langganan?.paket ?? 'Broadband Internet'),
+              ),
               const SizedBox(height: 10),
-              _detailRow(Icons.payments_outlined, 'Terakhir Bayar', lastPaymentInfo, valueColor: paymentColor),
+              _detailRow(
+                Icons.payments_outlined,
+                'Terakhir Bayar',
+                lastPaymentInfo,
+                valueColor: paymentColor,
+              ),
               const SizedBox(height: 10),
-              _detailRow(Icons.location_on_outlined, 'Alamat Lengkap', pelanggan.alamat.isNotEmpty ? pelanggan.alamat : widget.ticket.address),
+              _detailRow(
+                Icons.location_on_outlined,
+                'Alamat Lengkap',
+                pelanggan.alamat.isNotEmpty
+                    ? pelanggan.alamat
+                    : widget.ticket.address,
+              ),
               if (pelanggan.noTelp.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                _detailRow(Icons.phone_android_outlined, 'No WhatsApp', pelanggan.noTelp),
+                _detailRow(
+                  Icons.phone_android_outlined,
+                  'No WhatsApp',
+                  pelanggan.noTelp,
+                ),
               ],
               if (pelanggan.email.isNotEmpty) ...[
                 const SizedBox(height: 10),
@@ -1125,7 +1028,11 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
               ],
               if (pelanggan.tglInstalasi.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                _detailRow(Icons.calendar_today_outlined, 'Tgl Pasang', pelanggan.tglInstalasi),
+                _detailRow(
+                  Icons.calendar_today_outlined,
+                  'Tgl Pasang',
+                  pelanggan.tglInstalasi,
+                ),
               ],
             ],
           ),
@@ -1162,9 +1069,18 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
               const Divider(height: 1, thickness: 1, color: Color(0xFFBAE6FD)),
               const SizedBox(height: 12),
 
-              _detailRow(Icons.lan_outlined, 'IP Address', ipAddr, valueColor: _blue),
+              _detailRow(
+                Icons.lan_outlined,
+                'IP Address',
+                ipAddr,
+                valueColor: _blue,
+              ),
               const SizedBox(height: 10),
-              _detailRow(Icons.account_circle_outlined, 'Username PPPoE', pppoeUser),
+              _detailRow(
+                Icons.account_circle_outlined,
+                'Username PPPoE',
+                pppoeUser,
+              ),
               const SizedBox(height: 10),
               _detailRow(Icons.lock_outline, 'Password PPPoE', pppoePass),
               const SizedBox(height: 10),
@@ -1206,15 +1122,28 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _detailRow(Icons.person_outline, 'Nama Pelanggan', ticket.customerName),
+              _detailRow(
+                Icons.person_outline,
+                'Nama Pelanggan',
+                ticket.customerName,
+              ),
               const SizedBox(height: 10),
               _detailRow(Icons.location_on_outlined, 'Alamat', ticket.address),
               if (ticket.customerPhone.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                _detailRow(Icons.phone_android_outlined, 'No WhatsApp', ticket.customerPhone),
+                _detailRow(
+                  Icons.phone_android_outlined,
+                  'No WhatsApp',
+                  ticket.customerPhone,
+                ),
               ],
               const SizedBox(height: 10),
-              _detailRow(Icons.wifi, 'Status Layanan', 'AKTIF', valueColor: _green),
+              _detailRow(
+                Icons.wifi,
+                'Status Layanan',
+                'AKTIF',
+                valueColor: _green,
+              ),
             ],
           ),
         ),
@@ -1246,9 +1175,18 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
               const SizedBox(height: 12),
               const Divider(height: 1, thickness: 1, color: Color(0xFFBAE6FD)),
               const SizedBox(height: 12),
-              _detailRow(Icons.lan_outlined, 'IP Address', ipAddr, valueColor: _blue),
+              _detailRow(
+                Icons.lan_outlined,
+                'IP Address',
+                ipAddr,
+                valueColor: _blue,
+              ),
               const SizedBox(height: 10),
-              _detailRow(Icons.account_circle_outlined, 'Username PPPoE', pppoeUser),
+              _detailRow(
+                Icons.account_circle_outlined,
+                'Username PPPoE',
+                pppoeUser,
+              ),
               const SizedBox(height: 10),
               _detailRow(Icons.lock_outline, 'Password PPPoE', pppoePass),
               const SizedBox(height: 10),
@@ -1260,7 +1198,11 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
               const SizedBox(height: 10),
               _detailRow(Icons.router_outlined, 'SN / MAC Modem', 'N/A'),
               const SizedBox(height: 10),
-              _detailRow(Icons.alt_route_rounded, 'ODP / Port', 'N/A (Port: -)'),
+              _detailRow(
+                Icons.alt_route_rounded,
+                'ODP / Port',
+                'N/A (Port: -)',
+              ),
             ],
           ),
         ),
@@ -1268,7 +1210,12 @@ class _TicketDetailSheetState extends State<_TicketDetailSheet> {
     );
   }
 
-  Widget _detailRow(IconData icon, String label, String value, {Color? valueColor}) {
+  Widget _detailRow(
+    IconData icon,
+    String label,
+    String value, {
+    Color? valueColor,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

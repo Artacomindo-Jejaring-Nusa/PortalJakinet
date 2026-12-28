@@ -17,10 +17,14 @@
     "@capacitor/cli": "^8.1.0",
     "@capacitor/core": "^8.1.0",
     "@capacitor/splash-screen": "^8.0.1",
+    "@fontsource/inter": "^5.3.2",
+    "@pdf-lib/fontkit": "^1.1.1",
     "firebase-admin": "^14.4.0",
     "next": "16.1.4",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

@@ -1,12 +1,17 @@
+import '../widgets/portal_panel.dart';
+import '../widgets/portal_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'payment_screen.dart';
 import '../providers/customer_provider.dart';
 import '../models/invoice.dart';
 
 class HistoryTab extends StatefulWidget {
-  const HistoryTab({super.key});
+  final ValueChanged<Invoice>? onPay;
+  final ValueChanged<int>? onTab;
+  final VoidCallback? onGuide;
+  const HistoryTab({super.key, this.onPay, this.onTab, this.onGuide});
 
   @override
   State<HistoryTab> createState() => _HistoryTabState();
@@ -18,7 +23,7 @@ class _HistoryTabState extends State<HistoryTab> {
   String _formatCurrency(int amount) {
     return NumberFormat.currency(
       locale: 'id_ID',
-      symbol: 'Rp ',
+      symbol: 'Rp',
       decimalDigits: 0,
     ).format(amount);
   }
@@ -33,73 +38,50 @@ class _HistoryTabState extends State<HistoryTab> {
     }
   }
 
-  Future<void> _openUrl(String urlString) async {
-    if (urlString.isEmpty || urlString == '#') return;
-    final uri = Uri.parse(urlString);
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      print('Could not launch $urlString: $e');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CustomerProvider>();
     final invoices = provider.activeInvoices;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = Theme.of(context).colorScheme.primary;
 
     int getInvoiceRank(Invoice inv) {
-      final status = inv.statusInvoice.toLowerCase();
-      final isPaid = status == 'lunas' || status.contains('lunas') || status.contains('paid');
-      final isExpired = status.contains('expired') || status.contains('kadaluarsa') || status.contains('kadaluwarsa');
-      final isCancelled = status.contains('batal') || status.contains('cancel');
-
-      if (!isPaid && !isExpired && !isCancelled) return 1;
-      if (isPaid) return 2;
-      return 3;
+      return inv.isPaid
+          ? 2
+          : inv.isExpired()
+          ? 3
+          : 1;
     }
 
-    final filtered = invoices.where((invoice) {
-      if (_filter == 'unpaid') return invoice.statusInvoice != 'Lunas' && !invoice.statusInvoice.toLowerCase().contains('lunas');
-      if (_filter == 'paid') return invoice.statusInvoice == 'Lunas' || invoice.statusInvoice.toLowerCase().contains('lunas');
-      return true;
-    }).toList()..sort((a, b) {
-      final rankA = getInvoiceRank(a);
-      final rankB = getInvoiceRank(b);
-      if (rankA != rankB) return rankA.compareTo(rankB);
+    final filtered =
+        invoices.where((invoice) {
+          if (_filter == 'unpaid') return !invoice.isPaid;
+          if (_filter == 'paid') return invoice.isPaid;
+          return true;
+        }).toList()..sort((a, b) {
+          final rankA = getInvoiceRank(a);
+          final rankB = getInvoiceRank(b);
+          if (rankA != rankB) return rankA.compareTo(rankB);
 
-      if (a.tglJatuhTempo.isEmpty) return 1;
-      if (b.tglJatuhTempo.isEmpty) return -1;
-      return b.tglJatuhTempo.compareTo(a.tglJatuhTempo);
-    });
+          if (a.tglJatuhTempo.isEmpty) return 1;
+          if (b.tglJatuhTempo.isEmpty) return -1;
+          return b.tglJatuhTempo.compareTo(a.tglJatuhTempo);
+        });
 
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(20, 19, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Riwayat Transaksi',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+          PortalFilter(
+            options: const {
+              'all': 'Semua',
+              'unpaid': 'Belum lunas',
+              'paid': 'Lunas',
+            },
+            value: _filter,
+            onChanged: (value) => setState(() => _filter = value),
           ),
-          const SizedBox(height: 16),
-
-          // Filters
-          Row(
-            children: [
-              _buildFilterChip('all', 'Semua', primaryColor),
-              const SizedBox(width: 8),
-              _buildFilterChip('unpaid', 'Belum Lunas', primaryColor),
-              const SizedBox(width: 8),
-              _buildFilterChip('paid', 'Lunas', primaryColor),
-            ],
-          ),
-          const SizedBox(height: 16),
-
+          const SizedBox(height: 20),
           // Invoice list
           Expanded(
             child: filtered.isEmpty
@@ -107,11 +89,18 @@ class _HistoryTabState extends State<HistoryTab> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.receipt_long, size: 64, color: Colors.grey.shade400),
+                        Icon(
+                          Icons.receipt_long,
+                          size: 64,
+                          color: Colors.grey.shade400,
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           'Tidak ada invoice ditemukan',
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 16,
+                          ),
                         ),
                       ],
                     ),
@@ -120,162 +109,123 @@ class _HistoryTabState extends State<HistoryTab> {
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final invoice = filtered[index];
-                      final isPaid = invoice.statusInvoice == 'Lunas' || invoice.statusInvoice.toLowerCase().contains('lunas');
-                      final currentActiveBill = provider.currentActiveBill;
-                      final isCurrentActive = !isPaid && currentActiveBill != null && invoice.id == currentActiveBill.id;
-                      final isExpired = invoice.isExpired() || (!isPaid && !isCurrentActive);
-
-                      String badgeText = isPaid
-                          ? 'Lunas'
-                          : isCurrentActive
-                              ? 'Tagihan Berjalan'
-                              : 'Expired';
-                      Color badgeBg = isPaid
-                          ? Colors.green.shade50
-                          : isCurrentActive
-                              ? Colors.blue.shade50
-                              : Colors.amber.shade50;
-                      Color badgeTextColor = isPaid
-                          ? Colors.green.shade700
-                          : isCurrentActive
-                              ? Colors.blue.shade700
-                              : Colors.amber.shade900;
-                      Color dotColor = isPaid
-                          ? Colors.green
-                          : isCurrentActive
-                              ? Colors.blue
-                              : Colors.amber;
-
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        color: Colors.white,
-                        surfaceTintColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                      final paid = invoice.isPaid;
+                      final expired =
+                          invoice.isExpired() ||
+                          (!paid &&
+                              invoice.id != provider.currentActiveBill?.id);
+                      final date = paid
+                          ? invoice.paidAt
+                          : invoice.tglJatuhTempo;
+                      final payable =
+                          !paid && !expired && invoice.checkout != null;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: PortalPanel(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+                          onTap: paid
+                              ? () => showReceipt(
+                                  context,
+                                  provider,
+                                  invoice,
+                                  widget.onTab ?? (_) {},
+                                )
+                              : null,
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: dotColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      invoice.invoiceNumber,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
+                                      invoicePeriod(invoice),
+                                      style: portalHeading.copyWith(
+                                        fontSize: 16,
                                       ),
-                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: badgeBg,
-                                      borderRadius: BorderRadius.circular(6),
+                                  const SizedBox(width: 6),
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          MediaQuery.sizeOf(context).width *
+                                          .34,
                                     ),
-                                    child: Text(
-                                      badgeText,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: badgeTextColor,
-                                      ),
+                                    child: PortalBadge(
+                                      paid
+                                          ? 'Lunas'
+                                          : expired
+                                          ? 'Kedaluwarsa'
+                                          : 'Belum lunas',
+                                      background: paid
+                                          ? const Color(0xffd9f9eb)
+                                          : const Color(0xfffff1d5),
+                                      foreground: paid
+                                          ? const Color(0xff087559)
+                                          : const Color(0xff924500),
                                     ),
                                   ),
                                 ],
                               ),
-                              const Divider(height: 24),
+                              const SizedBox(height: 3),
+                              Text(
+                                _formatCurrency(invoice.totalHarga),
+                                style: portalHeading,
+                              ),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _formatCurrency(invoice.totalHarga),
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'Jatuh Tempo: ${_formatDate(invoice.tglJatuhTempo)}',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.grey,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
+                                    child: Text(
+                                      date != null && date.isNotEmpty
+                                          ? '${paid ? "Dibayar" : "Jatuh tempo"} ${_formatDate(date)}'
+                                          : invoice.invoiceNumber,
+                                      style: const TextStyle(
+                                        color: portalMuted,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Row(
-                                    children: [
-                                      IconButton(
-                                        icon: const Icon(Icons.picture_as_pdf),
-                                        color: primaryColor,
-                                        onPressed: () {
-                                          final phone = provider.customerData?.pelanggan.noTelp ?? '';
-                                          final email = provider.customerData?.pelanggan.email ?? '';
-                                          _openUrl('https://portal.ajnusa.com/api/invoice/${invoice.id}/pdf?phone=$phone&email=$email');
-                                        },
-                                        tooltip: 'Download PDF',
+                                  TextButton.icon(
+                                    onPressed: () => downloadInvoice(
+                                      context,
+                                      provider,
+                                      invoice,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.file_download_outlined,
+                                      size: 22,
+                                    ),
+                                    label: const Text(
+                                      'PDF',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
                                       ),
-                                      if (!isPaid && !isExpired) ...[
-                                        const SizedBox(width: 4),
-                                        ElevatedButton(
-                                          onPressed: () {
-                                            if (invoice.paymentLink != null && invoice.paymentLink!.isNotEmpty && invoice.paymentLink != '#') {
-                                              _openUrl(invoice.paymentLink!);
-                                            } else {
-                                              _openUrl(provider.brandWhatsapp);
-                                            }
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: isExpired
-                                                ? Colors.amber.shade100
-                                                : primaryColor,
-                                            foregroundColor: isExpired
-                                                ? Colors.amber.shade900
-                                                : Colors.white,
-                                            elevation: isExpired ? 0 : 2,
-                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                            minimumSize: Size.zero,
-                                          ),
-                                          child: Text(
-                                            isExpired
-                                                ? 'Link Expired'
-                                                : 'Bayar',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                              color: isExpired
-                                                  ? Colors.amber.shade900
-                                                  : Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                    ),
                                   ),
                                 ],
                               ),
+                              if (!paid && !expired)
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: primaryColor,
+                                    ),
+                                    onPressed: () {
+                                      if (payable) {
+                                        widget.onPay?.call(invoice);
+                                      } else {
+                                        openExternal(
+                                          context,
+                                          Uri.parse(provider.brandWhatsapp),
+                                        );
+                                      }
+                                    },
+                                    child: Text(
+                                      payable ? 'Bayar' : 'Hubungi CS',
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -283,36 +233,15 @@ class _HistoryTabState extends State<HistoryTab> {
                     },
                   ),
           ),
+          if (widget.onGuide != null)
+            Center(
+              child: TextButton(
+                onPressed: widget.onGuide,
+                child: const Text('Cara pembayaran'),
+              ),
+            ),
         ],
       ),
-    );
-  }
-
-  Widget _buildFilterChip(String value, String label, Color primaryColor) {
-    final isSelected = _filter == value;
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          color: isSelected ? Colors.white : Colors.black87,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
-      selected: isSelected,
-      onSelected: (selected) {
-        if (selected) {
-          setState(() {
-            _filter = value;
-          });
-        }
-      },
-      selectedColor: primaryColor,
-      backgroundColor: Colors.grey.shade100,
-      side: BorderSide.none,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      showCheckmark: false,
     );
   }
 }

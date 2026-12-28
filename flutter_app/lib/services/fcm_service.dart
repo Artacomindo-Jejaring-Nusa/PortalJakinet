@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
@@ -28,6 +29,14 @@ class FCMService {
 
   // Callback to trigger automatic UI data refresh on notification
   void Function()? onMessageReceived;
+  final _updates = StreamController<void>.broadcast();
+  Stream<void> get updateAnnouncements => _updates.stream;
+
+  bool _routeUpdate(RemoteMessage message) {
+    if (message.data['type'] != 'app_update') return false;
+    _updates.add(null);
+    return true;
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -119,6 +128,7 @@ class FCMService {
 
       // 6. Listen for Foreground Messages
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (_routeUpdate(message)) return;
         print('FCM Foreground Message Received: ${message.notification?.title} - ${message.notification?.body}');
         
         // Trigger auto data refresh callback
@@ -156,13 +166,14 @@ class FCMService {
 
       // 7. Handle click when app opened from background
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        if (_routeUpdate(message)) return;
         print('FCM Notification Clicked (Background App): ${message.data}');
         onMessageReceived?.call();
       });
 
       // 8. Handle initial message when app launched from terminated state
       RemoteMessage? initialMessage = await _messaging.getInitialMessage();
-      if (initialMessage != null) {
+      if (initialMessage != null && !_routeUpdate(initialMessage)) {
         print('FCM Initial Message (Terminated App): ${initialMessage.data}');
         onMessageReceived?.call();
       }
@@ -228,7 +239,7 @@ class FCMService {
           if (pelangganId != null && pelangganId > 0) 'pelanggan_id': pelangganId,
           'identifier': identifier,
           'fcm_token': tokenToSend,
-          'device_type': 'android',
+          'device_type': Platform.isIOS ? 'ios' : 'android',
         };
 
         final response = await http.post(
