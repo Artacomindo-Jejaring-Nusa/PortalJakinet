@@ -85,14 +85,14 @@ class _FormState extends State<TicketWorkForm> {
 
   Future<void> schedule() async {
     final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final today = DateTime(now.year, now.month, now.day);
     final day = await showDatePicker(
       context: context,
-      firstDate: tomorrow,
+      firstDate: today,
       lastDate: DateTime(now.year + 5),
-      initialDate: followUp != null && !followUp!.isBefore(tomorrow)
+      initialDate: followUp != null && !followUp!.isBefore(today)
           ? followUp!
-          : tomorrow,
+          : today,
     );
     if (day == null || !mounted) return;
     final time = await showTimePicker(
