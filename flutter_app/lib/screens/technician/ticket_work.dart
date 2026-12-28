@@ -85,11 +85,14 @@ class _FormState extends State<TicketWorkForm> {
 
   Future<void> schedule() async {
     final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
     final day = await showDatePicker(
       context: context,
-      firstDate: now,
+      firstDate: tomorrow,
       lastDate: DateTime(now.year + 5),
-      initialDate: followUp ?? now,
+      initialDate: followUp != null && !followUp!.isBefore(tomorrow)
+          ? followUp!
+          : tomorrow,
     );
     if (day == null || !mounted) return;
     final time = await showTimePicker(
@@ -98,6 +101,16 @@ class _FormState extends State<TicketWorkForm> {
     );
     if (time == null || !mounted) return;
     followUp = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (!followUp!.isAfter(DateTime.now())) {
+      followUp = null;
+      inputs[1].clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pilih jam yang masih akan datang.')),
+        );
+      }
+      return;
+    }
     inputs[1].text = DateFormat(
       'd MMMM yyyy, HH:mm',
       'id_ID',
@@ -121,11 +134,9 @@ class _FormState extends State<TicketWorkForm> {
     setState(() => saving = true);
     final success = await provider.updateTicketStatus(
       widget.ticket.id,
-      workPayload(
-        widget.type,
-        inputs.map((c) => c.text.trim()).toList(),
-        vendor: vendor,
-      ),
+      workPayload(widget.type, [
+        ...inputs.map((c) => c.text.trim()),
+      ], vendor: vendor),
     );
     if (!mounted) return;
     setState(() => saving = false);
@@ -209,7 +220,7 @@ class _FormState extends State<TicketWorkForm> {
                         : pause &&
                               i == 1 &&
                               followUp?.isAfter(DateTime.now()) != true
-                        ? 'Pilih waktu yang akan datang'
+                        ? 'Pilih tanggal mulai besok dan jam tindak lanjut'
                         : null,
                     decoration: InputDecoration(
                       filled: true,
