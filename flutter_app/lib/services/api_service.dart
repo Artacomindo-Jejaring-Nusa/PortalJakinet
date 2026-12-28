@@ -537,7 +537,7 @@ class ApiService {
   }) async {
     if (technicianId <= 0) throw StateError('ID teknisi tidak valid');
     final data = await _ticketData(
-      '?assigned_to=$technicianId&show_closed=false&pageSize=$pageSize&page=$page',
+      '?show_closed=false&pageSize=$pageSize&page=$page',
     );
     final rows = data['data'] as List? ?? const [];
     return TechnicianTicketPage(
