@@ -37,10 +37,47 @@ Future<void> downloadInvoice(
   );
 }
 
+DateTime? _periodFromInvoiceNumber(String invoiceNumber) {
+  final match = RegExp(
+    r'(?:^|[^A-Za-z0-9])([A-Za-z]+)[-_ ]((?:19|20)\d{2})(?=$|[^0-9])',
+    caseSensitive: false,
+  ).firstMatch(invoiceNumber);
+  if (match == null) return null;
+
+  const months = {
+    'january': 1,
+    'february': 2,
+    'march': 3,
+    'april': 4,
+    'may': 5,
+    'june': 6,
+    'july': 7,
+    'august': 8,
+    'september': 9,
+    'october': 10,
+    'november': 11,
+    'december': 12,
+    'januari': 1,
+    'februari': 2,
+    'maret': 3,
+    'mei': 5,
+    'juni': 6,
+    'juli': 7,
+    'agustus': 8,
+    'oktober': 10,
+    'desember': 12,
+  };
+  final month = months[match.group(1)!.toLowerCase()];
+  final year = int.tryParse(match.group(2)!);
+  if (month == null || year == null) return null;
+  return DateTime(year, month);
+}
+
 String invoicePeriod(Invoice invoice) {
   final date =
-      DateTime.tryParse(invoice.tglInvoice ?? '') ??
-      DateTime.tryParse(invoice.tglJatuhTempo);
+      _periodFromInvoiceNumber(invoice.invoiceNumber) ??
+      DateTime.tryParse(invoice.tglJatuhTempo) ??
+      DateTime.tryParse(invoice.tglInvoice ?? '');
   if (date == null) return invoice.invoiceNumber;
   const months = [
     'Januari',

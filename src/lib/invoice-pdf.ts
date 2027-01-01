@@ -4,6 +4,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFName, PDFString, PageSizes, rgb } from 'pdf-lib';
 import sharp from 'sharp';
 import type { Invoice, Pelanggan } from './billing-api';
+import { invoicePeriodLabel } from './invoice-period.ts';
 
 const color = (hex: number) => rgb((hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
 const ink = color(0x13213d);
@@ -45,7 +46,7 @@ export async function generateInvoicePdf(invoice: Invoice, customer: Pelanggan, 
   const expired = /expired|k[ae]daluw?arsa/i.test(status);
   const payable = !paid && !cancelled && !expired;
   const link = payable ? checkoutUrl(invoice.payment_link) : null;
-  const period = date(invoice.tgl_invoice || invoice.tgl_jatuh_tempo, true);
+  const period = invoicePeriodLabel(invoice);
   const customerId = customer.customer_id || customer.id_customer || customer.no_pelanggan ||
     customer.customer_no || customer.id;
 

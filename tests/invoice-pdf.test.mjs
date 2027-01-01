@@ -3,8 +3,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFDocument, PDFName, PageSizes } from 'pdf-lib';
 import { generateInvoicePdf } from '../src/lib/invoice-pdf.ts';
+import { invoicePeriodLabel } from '../src/lib/invoice-period.ts';
 
 const link = 'https://checkout.xendit.co/example?test=1&method=va';
+
+test('invoice period follows the billing cycle, not its issue date', () => {
+  assert.equal(invoicePeriodLabel({
+    invoice_number: 'JELANTIK/ftth/FATIMAH/JANUARY-2027/WARINGIN/mah',
+    tgl_invoice: '2026-12-27',
+    tgl_jatuh_tempo: '2027-01-01',
+  }), 'Januari 2027');
+  assert.equal(invoicePeriodLabel({
+    invoice_number: 'JELANTIK/ftth/FATIMAH/DECEMBER-2026/WARINGIN/mah',
+    tgl_invoice: '2026-12-01',
+    tgl_jatuh_tempo: '2026-12-10',
+  }), 'Desember 2026');
+  assert.equal(invoicePeriodLabel({
+    invoice_number: 'legacy-invoice',
+    tgl_invoice: '2026-12-27',
+    tgl_jatuh_tempo: '2027-01-01',
+  }), 'Januari 2027');
+});
 
 for (const brand of ['Jelantik', 'Jakinet']) {
   for (const status of ['Belum Lunas', 'Lunas', 'Expired', 'Batal']) {

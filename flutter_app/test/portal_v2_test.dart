@@ -236,6 +236,31 @@ void main() {
       expect(bill(status).checkout, isNull);
     }
   });
+  test('Invoice period follows cycle encoded in invoice number', () {
+    final january = Invoice.fromJson({
+      'invoice_number': 'JELANTIK/ftth/FATIMAH/JANUARY-2027/WARINGIN/mah',
+      'tgl_invoice': '2026-12-27',
+      'tgl_jatuh_tempo': '2027-01-01',
+      'total_harga': 166500,
+    });
+    expect(invoicePeriod(january), 'Januari 2027');
+
+    final december = Invoice.fromJson({
+      'invoice_number': 'JELANTIK/ftth/FATIMAH/DECEMBER-2026/WARINGIN/mah',
+      'tgl_invoice': '2026-12-10',
+      'tgl_jatuh_tempo': '2026-12-10',
+      'total_harga': 166500,
+    });
+    expect(invoicePeriod(december), 'Desember 2026');
+
+    final legacy = Invoice.fromJson({
+      'invoice_number': 'INV-LEGACY',
+      'tgl_invoice': '2026-12-27',
+      'tgl_jatuh_tempo': '2027-01-01',
+      'total_harga': 166500,
+    });
+    expect(invoicePeriod(legacy), 'Januari 2027');
+  });
   testWidgets('Receipt only opens after a paid status', (tester) async {
     final tabs = <int>[];
     await tester.pumpWidget(
